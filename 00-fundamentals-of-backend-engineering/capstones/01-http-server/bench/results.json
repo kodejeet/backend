@@ -1,0 +1,196 @@
+{
+  "generatedAt": "2026-12-10T21:48:03.255Z",
+  "machine": {
+    "platform": "linux 7.0.0-44-generic",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i5-1334U",
+    "cpuCount": 12,
+    "memoryBytes": 16433676288
+  },
+  "settings": {
+    "connections": 64,
+    "clientProcesses": 4,
+    "durationSeconds": 5,
+    "warmupSeconds": 1,
+    "runs": 3,
+    "taskset": true
+  },
+  "codeLines": {
+    "node": 462,
+    "go": 625
+  },
+  "primaryComparison": "node-1core vs go-1core (one CPU each)",
+  "summary": [
+    {
+      "name": "node-1core",
+      "runtime": "node",
+      "serverCpus": "0",
+      "serverCores": 1,
+      "clientProcesses": 4,
+      "env": {},
+      "runs": 3,
+      "medianRps": 66836.2,
+      "medianP50Ms": 0.8608079999999063,
+      "medianP99Ms": 2.102534000000105,
+      "medianPeakRssKb": 82460,
+      "totalErrors": 0
+    },
+    {
+      "name": "go-1core",
+      "runtime": "go",
+      "serverCpus": "0",
+      "serverCores": 1,
+      "clientProcesses": 4,
+      "env": {
+        "GOMAXPROCS": "1"
+      },
+      "runs": 3,
+      "medianRps": 91804,
+      "medianP50Ms": 0.6895259999996597,
+      "medianP99Ms": 1.5493599999999788,
+      "medianPeakRssKb": 14080,
+      "totalErrors": 0
+    },
+    {
+      "name": "go-4core",
+      "runtime": "go",
+      "serverCpus": "0-3",
+      "serverCores": 4,
+      "clientProcesses": 4,
+      "env": {
+        "GOMAXPROCS": "4"
+      },
+      "runs": 3,
+      "medianRps": 155440,
+      "medianP50Ms": 0.3690630000000965,
+      "medianP99Ms": 1.123309000000063,
+      "medianPeakRssKb": 16248,
+      "totalErrors": 0
+    }
+  ],
+  "results": [
+    {
+      "name": "node-1core",
+      "runs": [
+        {
+          "requests": 370172,
+          "errors": 0,
+          "rps": 74034.4,
+          "latencyMs": {
+            "p50": 0.7826279999999315,
+            "p95": 1.437750000000051,
+            "p99": 1.9139399999999114,
+            "max": 30.947750000000042
+          },
+          "rssKb": 82048
+        },
+        {
+          "requests": 334181,
+          "errors": 0,
+          "rps": 66836.2,
+          "latencyMs": {
+            "p50": 0.8608079999999063,
+            "p95": 1.6051030000003266,
+            "p99": 2.102534000000105,
+            "max": 36.49520099999995
+          },
+          "rssKb": 83596
+        },
+        {
+          "requests": 317031,
+          "errors": 0,
+          "rps": 63406.2,
+          "latencyMs": {
+            "p50": 0.9157599999998638,
+            "p95": 1.676574999999957,
+            "p99": 2.2055380000001605,
+            "max": 27.71254500000009
+          },
+          "rssKb": 82460
+        }
+      ]
+    },
+    {
+      "name": "go-1core",
+      "runs": [
+        {
+          "requests": 501101,
+          "errors": 0,
+          "rps": 100220.2,
+          "latencyMs": {
+            "p50": 0.6317500000000109,
+            "p95": 1.17095800000061,
+            "p99": 1.4131769999994503,
+            "max": 6.619797000000062
+          },
+          "rssKb": 14076
+        },
+        {
+          "requests": 459020,
+          "errors": 0,
+          "rps": 91804,
+          "latencyMs": {
+            "p50": 0.6895259999996597,
+            "p95": 1.2764710000001287,
+            "p99": 1.5493599999999788,
+            "max": 7.678036000000247
+          },
+          "rssKb": 14340
+        },
+        {
+          "requests": 435944,
+          "errors": 0,
+          "rps": 87188.8,
+          "latencyMs": {
+            "p50": 0.7231719999999768,
+            "p95": 1.348453999999947,
+            "p99": 1.6670899999999165,
+            "max": 7.306827999999996
+          },
+          "rssKb": 14080
+        }
+      ]
+    },
+    {
+      "name": "go-4core",
+      "runs": [
+        {
+          "requests": 845015,
+          "errors": 0,
+          "rps": 169003,
+          "latencyMs": {
+            "p50": 0.3384969999997338,
+            "p95": 0.6816109999999753,
+            "p99": 1.049212000000125,
+            "max": 8.841329000000314
+          },
+          "rssKb": 16304
+        },
+        {
+          "requests": 777200,
+          "errors": 0,
+          "rps": 155440,
+          "latencyMs": {
+            "p50": 0.3690630000000965,
+            "p95": 0.7435460000001513,
+            "p99": 1.123309000000063,
+            "max": 10.7428460000001
+          },
+          "rssKb": 16248
+        },
+        {
+          "requests": 745636,
+          "errors": 0,
+          "rps": 149127.2,
+          "latencyMs": {
+            "p50": 0.3813589999999749,
+            "p95": 0.7644450000002507,
+            "p99": 1.1635949999999866,
+            "max": 10.365816999999879
+          },
+          "rssKb": 15860
+        }
+      ]
+    }
+  ]
+}

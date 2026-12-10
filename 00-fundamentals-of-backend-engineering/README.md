@@ -10,6 +10,7 @@ The local copy was missing 14 lectures. Instead of skipping them, this folder co
 
 - **14 study notes** — original companions (not transcripts) with diagrams, commands, and links.
 - **11 hands-on labs** — zero-dependency Node.js code for the ideas that are hard to learn by reading alone.
+- **Capstones** — larger systems built from scratch, tested, benchmarked, and deliberately broken. [Start here](capstones/README.md); capstone 01 is an HTTP/1.1 server in both Node and Go.
 - **Proxy/TLS configs** — nginx, HAProxy, and Envoy references.
 
 ## How to use this pack

@@ -17,6 +17,7 @@ build/
 out/
 coverage/
 *.tgz
+00-fundamentals-of-backend-engineering/capstones/*/go/bin/
 
 # Logs
 logs/

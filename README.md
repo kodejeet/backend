@@ -12,9 +12,10 @@ Everything here is source, notes, and small self-contained examples. Unrelated f
 ```
 .
 ├── 00-fundamentals-of-backend-engineering/
-│   ├── notes/   14 lecture companions
-│   ├── code/    11 runnable labs
-│   └── configs/ nginx, HAProxy, Envoy examples
+│   ├── notes/     14 lecture companions
+│   ├── code/      11 runnable labs
+│   ├── capstones/ systems built from scratch, tested and benchmarked
+│   └── configs/   nginx, HAProxy, Envoy examples
 ├── 01-http-basics/     raw Node HTTP, routing, Express, mock REST API
 └── 02-express-mvc/     Express + MongoDB MVC users API
 ```
@@ -25,6 +26,7 @@ Everything here is source, notes, and small self-contained examples. Unrelated f
 
 - **14 notes** for the lectures missing from my local copy — mental models, diagrams, commands, and links. They are companions, not transcripts.
 - **11 labs** built with zero dependencies (Node built-ins only) for ideas that are hard to learn by reading: raw TCP/HTTP, TLS, JWT, worker threads, WebSocket frames, ephemeral ports, PostgreSQL `COUNT(*)`, OWASP controls, graceful shutdown, and realtime patterns.
+- **Capstones** that go beyond the lecture-sized labs: build the system, write conformance tests, benchmark it, break it, and explain the result. The first is an [HTTP/1.1 server in Node and Go](00-fundamentals-of-backend-engineering/capstones/01-http-server/) with a [Node-vs-Go benchmark](00-fundamentals-of-backend-engineering/capstones/01-http-server/RESULTS.md).
 - **Proxy/TLS configs** for nginx, HAProxy, and Envoy.
 
 Start with the [course README](00-fundamentals-of-backend-engineering/README.md) or the [notes index](00-fundamentals-of-backend-engineering/notes/README.md).
@@ -59,6 +61,7 @@ Each folder has its own README with setup, commands, and deliberate gaps.
 5. **TLS, JWT, OWASP** → [`03-https-tls`](00-fundamentals-of-backend-engineering/code/03-https-tls/), [`04-jwt-auth`](00-fundamentals-of-backend-engineering/code/04-jwt-auth/), [`09-owasp`](00-fundamentals-of-backend-engineering/code/09-owasp/)
 6. **Databases** → [`08-postgres-count`](00-fundamentals-of-backend-engineering/code/08-postgres-count/), [`02-express-mvc`](02-express-mvc/)
 7. **Realtime and operations** → [`06-websocket`](00-fundamentals-of-backend-engineering/code/06-websocket/), [`11-realtime-patterns`](00-fundamentals-of-backend-engineering/code/11-realtime-patterns/), [`10-graceful-shutdown`](00-fundamentals-of-backend-engineering/code/10-graceful-shutdown/)
+8. **Build the systems for real** → [`capstones/01-http-server`](00-fundamentals-of-backend-engineering/capstones/01-http-server/) (Node + Go), then the rest of the [capstone ladder](00-fundamentals-of-backend-engineering/capstones/README.md)
 
 ## Running an exercise
 
