@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebSocket lab</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #0f1115; color: #e6e9ef; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    p { color: #9aa4b2; margin: 0 0 20px; }
+    #log { background: #151922; border: 1px solid #2a3140; border-radius: 10px; padding: 16px; height: 360px; overflow: auto; font-family: ui-monospace, monospace; font-size: 14px; }
+    #log div { padding: 3px 0; border-bottom: 1px solid #1e2430; }
+    .muted { color: #6b7482; }
+    .ok { color: #6ee7a8; }
+    .err { color: #fca5a5; }
+    form { display: flex; gap: 8px; margin-top: 12px; }
+    input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #2a3140; background: #151922; color: inherit; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: #3b82f6; color: white; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>WebSocket lab</h1>
+  <p>Open DevTools → Network → WS to inspect the handshake and frames. Server: <code>ws://localhost:8081</code>.</p>
+  <div id="log" aria-live="polite"></div>
+  <form id="form">
+    <input id="message" autocomplete="off" placeholder="Type a message..." maxlength="500" />
+    <button id="send" type="submit" disabled>Send</button>
+  </form>
+</main>
+<script>
+  const logEl = document.getElementById("log");
+  const form = document.getElementById("form");
+  const input = document.getElementById("message");
+  const sendButton = document.getElementById("send");
+
+  function log(message, className = "") {
+    const line = document.createElement("div");
+    line.className = className;
+    line.textContent = `${new Date().toLocaleTimeString()}  ${message}`;
+    logEl.append(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  let socket;
+  let reconnectAttempts = 0;
+
+  function connect() {
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    socket = new WebSocket(`${protocol}://${location.host}/ws`);
+    log("connecting...", "muted");
+
+    socket.addEventListener("open", () => {
+      reconnectAttempts = 0;
+      sendButton.disabled = false;
+      log("connected", "ok");
+    });
+
+    socket.addEventListener("message", (event) => {
+      log(`server: ${event.data}`);
+    });
+
+    socket.addEventListener("close", (event) => {
+      sendButton.disabled = true;
+      log(`closed (code ${event.code})`, "err");
+      const delay = Math.min(1000 * 2 ** reconnectAttempts, 10000);
+      reconnectAttempts += 1;
+      setTimeout(connect, delay);
+    });
+
+    socket.addEventListener("error", () => {
+      log("socket error", "err");
+    });
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || socket?.readyState !== WebSocket.OPEN) return;
+    socket.send(text);
+    log(`you: ${text}`, "muted");
+    input.value = "";
+    input.focus();
+  });
+
+  connect();
+</script>
+</body>
+</html>

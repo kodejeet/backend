@@ -1,0 +1,26 @@
+{
+  "name": "fundamentals-of-backend-engineering-labs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency Node.js labs for the Fundamentals of Backend Engineering study pack",
+  "type": "commonjs",
+  "scripts": {
+    "journey": "node 01-request-journey/raw-tcp-server.js",
+    "http": "node 02-http-routing/server.js",
+    "https": "node 03-https-tls/server.js",
+    "jwt": "node 04-jwt-auth/server.js",
+    "threads:blocking": "node 05-threads/blocking.js",
+    "threads:worker": "node 05-threads/worker.js",
+    "threads:child": "node 05-threads/child-process.js",
+    "websocket": "node 06-websocket/server.js",
+    "ports": "node 07-tcp-ports/port-demo.js",
+    "owasp": "node 09-owasp/server.js",
+    "shutdown": "node 10-graceful-shutdown/server.js",
+    "polling:short": "node 11-realtime-patterns/short-polling/server.js",
+    "polling:long": "node 11-realtime-patterns/long-polling/server.js",
+    "sse": "node 11-realtime-patterns/sse/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

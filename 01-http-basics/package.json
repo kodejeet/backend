@@ -1,0 +1,20 @@
+{
+  "name": "http-basics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node HTTP and Express basics: blocking vs non-blocking, raw HTTP, routing, mock REST API",
+  "scripts": {
+    "blocking": "node 01-blocking-vs-nonblocking.js",
+    "raw-http": "node 02-raw-http-server.js",
+    "express": "node 03-express-basics.js",
+    "rest-mock": "node 04-rest-api-mock.js",
+    "express-server": "node 05-express-server.js",
+    "raw-routing": "node 06-raw-http-routing.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

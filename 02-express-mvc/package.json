@@ -1,0 +1,22 @@
+{
+  "name": "express-mvc-users",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express + MongoDB MVC example from the backend learning repo",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "auth-demo": "node authentication-demo.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongoose": "^8.19.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

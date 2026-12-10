@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "first_name": "Ada",
+    "last_name": "Lovelace",
+    "email": "ada@example.com",
+    "gender": "female",
+    "job_title": "Mathematician"
+  },
+  {
+    "id": 2,
+    "first_name": "Grace",
+    "last_name": "Hopper",
+    "email": "grace@example.com",
+    "gender": "female",
+    "job_title": "Rear Admiral"
+  },
+  {
+    "id": 3,
+    "first_name": "Alan",
+    "last_name": "Turing",
+    "email": "alan@example.com",
+    "gender": "male",
+    "job_title": "Computer Scientist"
+  },
+  {
+    "id": 4,
+    "first_name": "Katherine",
+    "last_name": "Johnson",
+    "email": "katherine@example.com",
+    "gender": "female",
+    "job_title": "Mathematician"
+  },
+  {
+    "id": 5,
+    "first_name": "Linus",
+    "last_name": "Torvalds",
+    "email": "linus@example.com",
+    "gender": "male",
+    "job_title": "Kernel Maintainer"
+  },
+  {
+    "id": 6,
+    "first_name": "Margaret",
+    "last_name": "Hamilton",
+    "email": "margaret@example.com",
+    "gender": "female",
+    "job_title": "Software Engineer"
+  },
+  {
+    "id": 7,
+    "first_name": "Dennis",
+    "last_name": "Ritchie",
+    "email": "dennis@example.com",
+    "gender": "male",
+    "job_title": "Computer Scientist"
+  },
+  {
+    "id": 8,
+    "first_name": "Barbara",
+    "last_name": "Liskov",
+    "email": "barbara@example.com",
+    "gender": "female",
+    "job_title": "Computer Scientist"
+  },
+  {
+    "id": 9,
+    "first_name": "Ken",
+    "last_name": "Thompson",
+    "email": "ken@example.com",
+    "gender": "male",
+    "job_title": "Computer Scientist"
+  },
+  {
+    "id": 10,
+    "first_name": "Radia",
+    "last_name": "Perlman",
+    "email": "radia@example.com",
+    "gender": "female",
+    "job_title": "Network Engineer"
+  }
+]
