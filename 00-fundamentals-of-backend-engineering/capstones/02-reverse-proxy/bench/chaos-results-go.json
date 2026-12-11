@@ -1,0 +1,435 @@
+{
+  "generatedAt": "2026-12-11T09:23:12.616Z",
+  "proxy": "/home/kode/projects/backend/backend/00-fundamentals-of-backend-engineering/capstones/02-reverse-proxy/go/bin/reverse-proxy",
+  "kind": "go",
+  "loadSeconds": 10,
+  "settings": {
+    "clientProcesses": 4,
+    "connectionsPerProcess": 8,
+    "healthIntervalMs": 200,
+    "circuitFailureThreshold": 2,
+    "circuitCooldownMs": 1000,
+    "maxRetries": 2
+  },
+  "events": [
+    {
+      "at": 2.054,
+      "event": "SIGKILL origin A"
+    },
+    {
+      "at": 3.574,
+      "event": "SIGKILL origin B"
+    },
+    {
+      "at": 5.599,
+      "event": "origin A restarted"
+    }
+  ],
+  "clientTotals": {
+    "successes": 91517,
+    "errors": 74181,
+    "attempts": 165698
+  },
+  "allDownSeconds": 2,
+  "recoverySeconds": 0.37099999999999955,
+  "assertions": [
+    {
+      "name": "proxy stayed alive",
+      "ok": true
+    },
+    {
+      "name": "at least one all-down window observed",
+      "ok": true
+    },
+    {
+      "name": "proxy returned errors while all upstreams were down",
+      "ok": true
+    },
+    {
+      "name": "traffic recovered after origin restart",
+      "ok": true
+    },
+    {
+      "name": "some requests still succeeded",
+      "ok": true
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 0,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 0.26,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 876,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 0.52,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 2338,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 0.77,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 4883,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 1.03,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 7831,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 1.29,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 10574,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 1.54,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 13479,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 1.8,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 16471,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 2.05,
+      "healthy": 2,
+      "circuitOpen": 0,
+      "requests": 19414,
+      "errors": 0,
+      "retries": 0
+    },
+    {
+      "at": 2.31,
+      "healthy": 1,
+      "circuitOpen": 1,
+      "requests": 21463,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 2.56,
+      "healthy": 1,
+      "circuitOpen": 1,
+      "requests": 23967,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 2.82,
+      "healthy": 1,
+      "circuitOpen": 1,
+      "requests": 27088,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 3.07,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 30065,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 3.32,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 33131,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 3.57,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 36178,
+      "errors": 0,
+      "retries": 30
+    },
+    {
+      "at": 3.83,
+      "healthy": 0,
+      "circuitOpen": 1,
+      "requests": 43970,
+      "errors": 7822,
+      "retries": 62
+    },
+    {
+      "at": 4.08,
+      "healthy": 0,
+      "circuitOpen": 1,
+      "requests": 50909,
+      "errors": 14761,
+      "retries": 62
+    },
+    {
+      "at": 4.33,
+      "healthy": 0,
+      "circuitOpen": 1,
+      "requests": 59467,
+      "errors": 23319,
+      "retries": 62
+    },
+    {
+      "at": 4.59,
+      "healthy": 0,
+      "circuitOpen": 0,
+      "requests": 68130,
+      "errors": 31982,
+      "retries": 62
+    },
+    {
+      "at": 4.84,
+      "healthy": 0,
+      "circuitOpen": 0,
+      "requests": 77339,
+      "errors": 41191,
+      "retries": 62
+    },
+    {
+      "at": 5.09,
+      "healthy": 0,
+      "circuitOpen": 0,
+      "requests": 86799,
+      "errors": 50651,
+      "retries": 62
+    },
+    {
+      "at": 5.34,
+      "healthy": 0,
+      "circuitOpen": 0,
+      "requests": 96327,
+      "errors": 60179,
+      "retries": 62
+    },
+    {
+      "at": 5.6,
+      "healthy": 0,
+      "circuitOpen": 0,
+      "requests": 109877,
+      "errors": 73729,
+      "retries": 62
+    },
+    {
+      "at": 5.97,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 112909,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 6.23,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 115632,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 6.48,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 118059,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 6.74,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 120958,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 6.99,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 123638,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 7.24,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 126917,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 7.49,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 129027,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 7.75,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 132236,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 8,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 135623,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 8.25,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 138905,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 8.5,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 142169,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 8.76,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 145528,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 9.01,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 148673,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 9.26,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 151561,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 9.52,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 154584,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 9.77,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 157571,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 10.03,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 160716,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 10.28,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 164120,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 10.54,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 167337,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 10.79,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 170410,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 11.04,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 173512,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 11.29,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 173863,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 11.55,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 173863,
+      "errors": 74181,
+      "retries": 62
+    },
+    {
+      "at": 11.8,
+      "healthy": 1,
+      "circuitOpen": 0,
+      "requests": 173863,
+      "errors": 74181,
+      "retries": 62
+    }
+  ]
+}

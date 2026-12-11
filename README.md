@@ -26,7 +26,7 @@ Everything here is source, notes, and small self-contained examples. Unrelated f
 
 - **14 notes** for the lectures missing from my local copy — mental models, diagrams, commands, and links. They are companions, not transcripts.
 - **11 labs** built with zero dependencies (Node built-ins only) for ideas that are hard to learn by reading: raw TCP/HTTP, TLS, JWT, worker threads, WebSocket frames, ephemeral ports, PostgreSQL `COUNT(*)`, OWASP controls, graceful shutdown, and realtime patterns.
-- **Capstones** that go beyond the lecture-sized labs: build the system, write conformance tests, benchmark it, break it, and explain the result. The first is an [HTTP/1.1 server in Node and Go](00-fundamentals-of-backend-engineering/capstones/01-http-server/) with a [Node-vs-Go benchmark](00-fundamentals-of-backend-engineering/capstones/01-http-server/RESULTS.md).
+- **Capstones** that go beyond the lecture-sized labs: build the system, write conformance tests, benchmark it, break it, and explain the result. Completed: an [HTTP/1.1 server](00-fundamentals-of-backend-engineering/capstones/01-http-server/) and an [L7 reverse proxy](00-fundamentals-of-backend-engineering/capstones/02-reverse-proxy/), both in Node and Go, each with a benchmark and a failure drill.
 - **Proxy/TLS configs** for nginx, HAProxy, and Envoy.
 
 Start with the [course README](00-fundamentals-of-backend-engineering/README.md) or the [notes index](00-fundamentals-of-backend-engineering/notes/README.md).

@@ -1,0 +1,399 @@
+{
+  "generatedAt": "2026-12-11T09:21:11.066Z",
+  "machine": {
+    "platform": "linux 7.0.0-44-generic",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i5-1334U",
+    "cpuCount": 12,
+    "memoryBytes": 16433680384
+  },
+  "settings": {
+    "path": "/small",
+    "connections": 64,
+    "clientProcesses": 4,
+    "clientCpus": [
+      "8",
+      "9",
+      "10",
+      "11"
+    ],
+    "originCpus": "0",
+    "proxyCpus": "2",
+    "durationSeconds": 5,
+    "warmupSeconds": 2,
+    "runs": 3,
+    "taskset": true
+  },
+  "primaryComparison": "direct vs node-proxy vs go-proxy-1core, one CPU each",
+  "codeLines": {
+    "node": 594,
+    "go": 1033
+  },
+  "summary": [
+    {
+      "name": "direct",
+      "proxy": null,
+      "proxyCpus": null,
+      "runs": 3,
+      "medianRps": 35288.4,
+      "medianP50Ms": 1.5653459999998631,
+      "medianP95Ms": 3.1232309999995778,
+      "medianP99Ms": 4.832629999999881,
+      "medianRssKb": 77852,
+      "medianOriginRssKb": 77852,
+      "medianProxyRssKb": null,
+      "medianServerFreqMhz": 1229.3524571428572,
+      "totalErrors": 0,
+      "rpsVsDirect": 0,
+      "addedP50Ms": 0,
+      "addedP99Ms": 0
+    },
+    {
+      "name": "node-proxy",
+      "proxy": "node",
+      "proxyCpus": "2",
+      "env": {},
+      "runs": 3,
+      "medianRps": 6447.6,
+      "medianP50Ms": 8.024118000000271,
+      "medianP95Ms": 19.690114999999878,
+      "medianP99Ms": 45.27998600000001,
+      "medianRssKb": 178796,
+      "medianOriginRssKb": 74044,
+      "medianProxyRssKb": 104752,
+      "medianServerFreqMhz": 1296.2354714285716,
+      "totalErrors": 0,
+      "rpsVsDirect": -81.72884007209169,
+      "addedP50Ms": 6.458772000000408,
+      "addedP99Ms": 40.44735600000013
+    },
+    {
+      "name": "go-proxy-1core",
+      "proxy": "go",
+      "proxyCpus": "2",
+      "env": {
+        "GOMAXPROCS": "1"
+      },
+      "runs": 3,
+      "medianRps": 10563.6,
+      "medianP50Ms": 5.175239999999576,
+      "medianP95Ms": 10.284588999999869,
+      "medianP99Ms": 13.103178999999727,
+      "medianRssKb": 91292,
+      "medianOriginRssKb": 75064,
+      "medianProxyRssKb": 16168,
+      "medianServerFreqMhz": 1287.1200428571428,
+      "totalErrors": 0,
+      "rpsVsDirect": -70.06495052198456,
+      "addedP50Ms": 3.609893999999713,
+      "addedP99Ms": 8.270548999999846
+    },
+    {
+      "name": "go-proxy-4core",
+      "proxy": "go",
+      "proxyCpus": "2-5",
+      "env": {
+        "GOMAXPROCS": "4"
+      },
+      "runs": 3,
+      "medianRps": 18146.6,
+      "medianP50Ms": 2.9104819999993197,
+      "medianP95Ms": 7.82099400000061,
+      "medianP99Ms": 11.123336000000108,
+      "medianRssKb": 92748,
+      "medianOriginRssKb": 73568,
+      "medianProxyRssKb": 19180,
+      "medianServerFreqMhz": 1184.482977142857,
+      "totalErrors": 0,
+      "rpsVsDirect": -48.57630269436983,
+      "addedP50Ms": 1.3451359999994565,
+      "addedP99Ms": 6.2907060000002275
+    }
+  ],
+  "results": [
+    {
+      "name": "direct",
+      "runs": [
+        {
+          "requests": 179202,
+          "errors": 0,
+          "rps": 35840.4,
+          "latencyMs": {
+            "p50": 1.5588879999995697,
+            "p95": 3.118021000000226,
+            "p99": 5.0385519999999815,
+            "max": 49.55730999999969
+          },
+          "avgServerFreqMhz": 1270.904485714286,
+          "rssKb": 77852,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 77852
+            }
+          ]
+        },
+        {
+          "requests": 176442,
+          "errors": 0,
+          "rps": 35288.4,
+          "latencyMs": {
+            "p50": 1.5653459999998631,
+            "p95": 3.1444019999999,
+            "p99": 4.832629999999881,
+            "max": 25.797513999999865
+          },
+          "avgServerFreqMhz": 1200.3026857142859,
+          "rssKb": 78400,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 78400
+            }
+          ]
+        },
+        {
+          "requests": 176176,
+          "errors": 0,
+          "rps": 35235.2,
+          "latencyMs": {
+            "p50": 1.5748969999995097,
+            "p95": 3.1232309999995778,
+            "p99": 4.74425199999996,
+            "max": 29.523013999999876
+          },
+          "avgServerFreqMhz": 1229.3524571428572,
+          "rssKb": 76256,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 76256
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "node-proxy",
+      "runs": [
+        {
+          "requests": 32238,
+          "errors": 0,
+          "rps": 6447.6,
+          "latencyMs": {
+            "p50": 8.024118000000271,
+            "p95": 19.690114999999878,
+            "p99": 46.363738999999896,
+            "max": 156.918901
+          },
+          "avgServerFreqMhz": 1296.2354714285716,
+          "rssKb": 178796,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 74044
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 104752
+            }
+          ]
+        },
+        {
+          "requests": 31588,
+          "errors": 0,
+          "rps": 6317.6,
+          "latencyMs": {
+            "p50": 8.231746999999814,
+            "p95": 20.32197499999984,
+            "p99": 45.27998600000001,
+            "max": 148.37608500000033
+          },
+          "avgServerFreqMhz": 1110.0627142857143,
+          "rssKb": 177512,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 74408
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 103104
+            }
+          ]
+        },
+        {
+          "requests": 32582,
+          "errors": 0,
+          "rps": 6516.4,
+          "latencyMs": {
+            "p50": 7.970120999999381,
+            "p95": 19.66395399999965,
+            "p99": 43.90477899999996,
+            "max": 129.0069269999999
+          },
+          "avgServerFreqMhz": 1330.134285714286,
+          "rssKb": 180148,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 73596
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 106552
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "go-proxy-1core",
+      "runs": [
+        {
+          "requests": 50147,
+          "errors": 0,
+          "rps": 10029.4,
+          "latencyMs": {
+            "p50": 5.681047000000035,
+            "p95": 11.073435000000245,
+            "p99": 13.754479000000174,
+            "max": 21.13877700000012
+          },
+          "avgServerFreqMhz": 1287.1200428571428,
+          "rssKb": 87856,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 71844
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 16012
+            }
+          ]
+        },
+        {
+          "requests": 52818,
+          "errors": 0,
+          "rps": 10563.6,
+          "latencyMs": {
+            "p50": 5.175239999999576,
+            "p95": 10.284588999999869,
+            "p99": 13.103178999999727,
+            "max": 27.631836999999905
+          },
+          "avgServerFreqMhz": 1246.1333857142856,
+          "rssKb": 91808,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 75640
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 16168
+            }
+          ]
+        },
+        {
+          "requests": 53582,
+          "errors": 0,
+          "rps": 10716.4,
+          "latencyMs": {
+            "p50": 5.146994999999606,
+            "p95": 10.183782000000065,
+            "p99": 12.375194000000192,
+            "max": 28.315780999999788
+          },
+          "avgServerFreqMhz": 1303.5199999999998,
+          "rssKb": 91292,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 75064
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 16228
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "go-proxy-4core",
+      "runs": [
+        {
+          "requests": 90733,
+          "errors": 0,
+          "rps": 18146.6,
+          "latencyMs": {
+            "p50": 2.9104819999993197,
+            "p95": 7.840325000000121,
+            "p99": 11.302194000000782,
+            "max": 25.52247499999976
+          },
+          "avgServerFreqMhz": 1189.8264114285714,
+          "rssKb": 92748,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 73568
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 19180
+            }
+          ]
+        },
+        {
+          "requests": 90038,
+          "errors": 0,
+          "rps": 18007.6,
+          "latencyMs": {
+            "p50": 2.9502090000000862,
+            "p95": 7.82099400000061,
+            "p99": 11.123336000000108,
+            "max": 31.424839999999676
+          },
+          "avgServerFreqMhz": 1184.482977142857,
+          "rssKb": 94600,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 74784
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 19816
+            }
+          ]
+        },
+        {
+          "requests": 92697,
+          "errors": 0,
+          "rps": 18539.4,
+          "latencyMs": {
+            "p50": 2.855109999999968,
+            "p95": 7.696074000000408,
+            "p99": 10.734132000000045,
+            "max": 23.20716099999936
+          },
+          "avgServerFreqMhz": 1121.8283485714285,
+          "rssKb": 92208,
+          "processRss": [
+            {
+              "name": "origin",
+              "peakRssKb": 73328
+            },
+            {
+              "name": "proxy",
+              "peakRssKb": 18880
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "capstone-02-reverse-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HTTP/1.1 reverse proxy and load balancer in Node and Go",
+  "scripts": {
+    "build:go": "cd go && go build -o bin/reverse-proxy .",
+    "test": "node --test --test-timeout=10000 test/proxy.test.js",
+    "test:node": "TARGETS=node node --test --test-timeout=10000 test/proxy.test.js",
+    "test:go": "TARGETS=go node --test --test-timeout=10000 test/proxy.test.js",
+    "bench": "node bench/run.js",
+    "chaos": "node bench/chaos.js",
+    "chaos:node": "PROXY=node node bench/chaos.js",
+    "chaos:go": "PROXY=go node bench/chaos.js"
+  }
+}

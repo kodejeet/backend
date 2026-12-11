@@ -22,7 +22,7 @@ The goal is founding-engineer depth: protocol fluency, correctness under failure
 | # | Capstone | Core ideas | Node | Go |
 |---|---|---|---|---|
 | 01 | HTTP/1.1 server | parsing, keep-alive, pipelining, ETag, limits, graceful shutdown | ✅ | ✅ |
-| 02 | L7 reverse proxy / load balancer | upstream pools, health checks, timeouts, retries, circuit breaking, WebSocket upgrade | planned | planned |
+| 02 | L7 reverse proxy / load balancer | upstream pools, health checks, timeouts, retries, circuit breaking, WebSocket upgrade | ✅ | ✅ |
 | 03 | Append-only key-value store | WAL, `fsync`, crash recovery, compaction, TTL, LRU | planned | planned |
 | 04 | Job queue | visibility timeout, idempotency, retries + jitter, dead-letter queue | planned | planned |
 | 05 | Auth service | scrypt/Argon2, sessions vs JWT, refresh rotation, CSRF, RBAC, rate limits | planned | planned |
@@ -30,6 +30,9 @@ The goal is founding-engineer depth: protocol fluency, correctness under failure
 | 07 | Mini Redis / Raft / storage engine (pick one) | RESP, persistence, consensus, or B-tree/LSM internals | — | planned |
 
 Capstone 01 is complete: two servers, 24 conformance tests, a multi-process benchmark harness, and [measured results](01-http-server/RESULTS.md).
+
+Capstone 02 is complete: one proxy contract, two implementations, 20 shared
+conformance tests, a chaos drill, and [measured results](02-reverse-proxy/RESULTS.md).
 
 ## 12-week schedule at ~4 hours/day
 
