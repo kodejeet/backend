@@ -65,7 +65,7 @@ const server = http.createServer(async (req, res) => {
     const ms = Math.min(Math.max(Number(url.searchParams.get("ms") || 5000), 0), 60_000);
     console.log(`[request] slow ${ms}ms started (in-flight=${inFlight.size})`);
     await sleep(ms);
-    if (res.writableEnded) return;
+    if (res.destroyed || res.writableEnded) return;
     console.log(`[request] slow ${ms}ms finished`);
     return sendJSON(res, 200, { ok: true, sleptMs: ms });
   }
@@ -104,7 +104,7 @@ function shutdown(signal) {
       console.error("[shutdown] server.close error:", error.message);
       process.exitCode = 1;
     }
-    console.log("[shutdown] complete");
+    console.log(process.exitCode ? "[shutdown] forced exit" : "[shutdown] complete");
     process.exit(process.exitCode || 0);
   });
 
@@ -115,7 +115,10 @@ function shutdown(signal) {
   // finishes would block the deploy forever, so enforce a deadline.
   forceTimer = setTimeout(() => {
     console.error(`[shutdown] grace period expired; force-closing ${sockets.size} socket(s)`);
-    server.closeAllConnections?.();
+    // Closing the last socket can unblock the normal close callback first.
+    // Record the failed drain before destroying the connection.
+    process.exitCode = 1;
+    for (const socket of sockets) socket.destroy();
     // Give close callbacks one tick, then exit even if something is stuck.
     setTimeout(() => process.exit(1), 50);
   }, GRACE_MS);

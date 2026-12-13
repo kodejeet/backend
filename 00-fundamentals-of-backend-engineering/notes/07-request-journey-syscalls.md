@@ -1,11 +1,20 @@
 # The Journey of a Request to the Backend (Video)
 
-> Companion note for the missing **The Journey of a Request to the Backend (Video)** lecture (12:20).
-> Full walkthrough: browser → DNS → TCP/QUIC → TLS → HTTP → kernel → backend → database → response.
+**My prediction** — I wrote the HTTP headers in two calls. How many `data` events will I see? When can I safely stop waiting for the headers?
+
+<details><summary>Check my reasoning</summary>
+
+I can't infer a chunk count from the number of writes. TCP delivers an ordered stream. My HTTP/1.1 parser keeps bytes until it finds the full CRLF CRLF delimiter, even if the first chunk ends halfway through it. The delimiter ends the headers. A body may still follow.
+
+</details>
+
+I split the final four bytes as `\r\n\r` and `\n` on paper. In [lab 01](../code/01-request-journey/raw-tcp-server.js) I find the variable that remembers the first three. In [capstone 01](../capstones/01-http-server/README.md) I look for the bytes belonging to request two.
 
 ---
 
 ## 1. End-to-end sequence
+
+I draw one concrete deployment. The browser speaks HTTPS to the edge. The edge opens a new plain HTTP connection to the backend here. If it reused one I would remove the second handshake and accept step.
 
 ```mermaid
 sequenceDiagram
@@ -25,9 +34,11 @@ sequenceDiagram
     LB-->>C: ServerHello, Certificate, Finished
     C->>LB: Finished
     C->>LB: HTTP request
-    LB->>K: forward connection / request
+    LB->>K: new upstream TCP handshake
     K->>A: accept() returns fd
-    A->>A: read → TLS decrypt → HTTP parse → route
+    LB->>K: forward HTTP request
+    K->>A: request bytes
+    A->>A: read → HTTP parse → route
     A->>DB: query / cache get
     DB-->>A: rows / value
     A-->>K: response bytes
@@ -257,7 +268,7 @@ Full details: [How does the Kernel manage backend connections?](10-kernel-manage
 
 ## 9. Step 7 — The backend reads and parses
 
-A typical event-driven server:
+Now I remove the proxy and put TLS inside the app. A simplified event-driven read looks like this.
 
 ```text
 epoll_wait() → fd readable
@@ -285,7 +296,7 @@ Each of these adds latency and a failure mode.
 The response travels back through the same layers:
 
 ```text
-handler → serialize (JSON/protobuf) → write(fd) → TLS encrypt
+handler → serialize (JSON/protobuf) → TLS encrypt in user space → write(fd)
 → TCP send buffer → congestion control → NIC → network
 → client kernel → browser parse → render
 ```
@@ -294,28 +305,37 @@ Important behaviors:
 
 - **Keep-alive** — HTTP/1.1 reuses the TCP connection for multiple requests.
 - **HTTP/2** — many streams share one connection; one lost TCP packet blocks all streams (TCP HOL).
-- **HTTP/3** — lost packets only block their own stream.
+- **HTTP/3** — independent QUIC streams can make progress across a gap in another stream. A lost packet can carry data for multiple streams, and congestion affects the connection.
 - **Nagle + delayed ACK** — can add tens of milliseconds to small writes; `TCP_NODELAY` disables Nagle.
 - **Backpressure** — if the client reads slowly, the server's send buffer fills and `write()` blocks (or returns `EAGAIN`).
 
 ---
 
-## 11. Latency budget
+## 11. I nearly counted the same milliseconds four times
 
-| Stage | What to measure | Typical fix |
-|---|---|---|
-| DNS | `time_namelookup` | Cache, lower TTL, use a fast resolver |
-| TCP | `time_connect` | Reuse connections, keep-alive, HTTP/2 |
-| TLS | `time_appconnect` | TLS 1.3, session resumption, OCSP stapling |
-| Request upload | `time_pretransfer` | Compress, reduce payload |
-| Server processing | `time_starttransfer` | Profile the handler, DB, downstreams |
-| Download | `time_total` | Compression, CDN, streaming |
+I run a single GET over a new direct HTTPS connection without redirects. The [curl write-out timers](https://curl.se/docs/manpage.html#-w) are timestamps measured from the start. If I call `time_starttransfer` “my server time”, I've also billed the handler for things that happened before it saw a single byte.
 
 ```bash
-curl -o /dev/null -s -w \
-  'dns:%{time_namelookup} connect:%{time_connect} tls:%{time_appconnect} ttfb:%{time_starttransfer} total:%{time_total}\n' \
-  https://example.com
+# From code/ while lab 03 is running with a fresh certificate
+curl -sS --cacert 03-https-tls/certs/cert.pem -o /dev/null \
+  -w 'name=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ready=%{time_pretransfer} first=%{time_starttransfer} total=%{time_total}\n' \
+  https://127.0.0.1:8443/api/tls
 ```
+
+I use made-up round numbers in milliseconds to check my math. The command reports seconds.
+
+| Milestone | Since start | Time since previous milestone |
+|---|---:|---:|
+| Name lookup done | 5 | 5 |
+| TCP connected | 25 | 20 |
+| TLS ready | 55 | 30 |
+| Ready to transfer | 56 | 1 |
+| First response byte | 156 | 100 |
+| Transfer finished | 160 | 4 |
+
+I add the **right** column and get 160 ms. That 100 ms gap can include sending the request, network travel, queues, server work and getting the first byte back. I need server-side timing to split it further. `time_pretransfer` measures readiness to begin transfer. It cannot tell me how long a file upload took.
+
+**What would change on a second GET?** I use the same curl invocation with two URLs and watch verbose output for reuse. I check whether I had a new handshake before subtracting connection milestones. Plain HTTP also has no TLS milestone.
 
 ---
 

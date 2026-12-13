@@ -1,7 +1,14 @@
 # Postgres Failure Caused by a Cisco Router (TCP Issue)
 
-> Companion note for the missing **Postgres failure caused by a Cisco router (TCP issue)** lecture (1:39).
-> A short postmortem-style story. This note turns it into a diagnostic playbook for "the database works, then randomly stops working after a network change".
+**My prediction** — My first query after ten idle minutes fails. Reconnecting fixes it. Am I ready to blame the router?
+
+<details><summary>Check my reasoning</summary>
+
+I have evidence about an idle connection and a fresh one. A pool can hand me a stale socket, the database can close an idle session, or a device along the path can expire state. I compare the same query on a fresh and an idle connection and line up pool checkout, server receipt and close times.
+
+</details>
+
+I sketch a failing timeline. If the delay happens before checkout, which network theory immediately gets weaker? I use [the socket lab](../code/07-tcp-ports/README.md) to name the exact connection I am talking about.
 
 ---
 
@@ -15,7 +22,13 @@ A backend talks to Postgres through a router/firewall (often a Cisco device doin
 - Connections die after an idle period.
 - Restarting the app "fixes" it for a while.
 
-The database is usually fine. The **path** is broken.
+The lecture title gives me a lead. I have no incident logs for that particular outage. This is a hypothetical diagnosis. I keep three alternatives open until I have timings.
+
+| If I find… | I check next |
+|---|---|
+| Delay before I obtain a connection | Pool wait time and checkout count |
+| PostgreSQL sees the query waiting for a lock | Blocking transaction and lock duration |
+| Reused idle connections fail while fresh ones work | Connection lifetime and idle timeout along the path |
 
 ```mermaid
 flowchart LR
@@ -27,7 +40,7 @@ flowchart LR
 
 ---
 
-## 2. The usual root causes
+## 2. Candidate causes along the path
 
 ### A. NAT / firewall idle timeout
 
@@ -107,7 +120,7 @@ SHOW log_disconnections;
 
 ### Compare captures
 
-Capture on the app side and the DB side simultaneously. If the app sends a query but the DB never receives it, the middlebox dropped it. If the DB sends a response but the app never sees it, the return path is broken.
+For an authorized lab I compare both ends of the same connection during the same time window. A missing segment narrows down where to look. I check the capture interface, packet loss in the capture itself and address translation before blaming a device.
 
 ```bash
 # On both hosts
@@ -199,7 +212,7 @@ sequenceDiagram
     P-->>A: works again
 ```
 
-This is why "restarting the app fixes it": the restart forces new connections, which create new NAT state.
+In this scenario a restart replaces old connections. It also clears the pool and other application state, so a successful restart alone proves very little.
 
 ---
 

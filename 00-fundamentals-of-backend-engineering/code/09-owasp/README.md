@@ -1,5 +1,15 @@
 # 09 — Building secure backend applications (OWASP)
 
+**My prediction** — I sign in to the notes demo and get a session cookie. I restart the Node process and reload my profile with the same browser. Where did the session go?
+
+<details><summary>Check my reasoning</summary>
+
+The cookie carries an ID. The server held the corresponding session in a JavaScript Map. Restarting replaces the Map, so my browser can still have the ID while the server has no matching session. The notes themselves also live in process memory.
+
+</details>
+
+In [server.js](server.js) I list what lives in the cookie, what lives in `sessions` and what lives in `notes`. If a second process handled the next request, which of those would it see?
+
 ## Concept
 
 Security is not a library you install at the end. It is a set of controls placed at specific boundaries:
@@ -26,24 +36,26 @@ npm run owasp
 curl -i localhost:8080/api/health
 
 # Login and capture the cookie + CSRF token
-curl -i -c /tmp/owasp-cookies.txt -X POST localhost:8080/api/login \
+jar=$(mktemp)
+curl -i -c "$jar" -X POST localhost:8080/api/login \
   -H 'content-type: application/json' \
   -d '{"username":"demo","password":"demo-password"}'
 
 # Use the session
-curl -s -b /tmp/owasp-cookies.txt localhost:8080/api/me | jq
+curl -s -b "$jar" localhost:8080/api/me | jq
 
-# Create a note (replace CSRF_TOKEN with the value from /api/me)
-CSRF=$(curl -s -b /tmp/owasp-cookies.txt localhost:8080/api/me | jq -r .csrfToken)
-curl -s -b /tmp/owasp-cookies.txt -X POST localhost:8080/api/notes \
+# Create a note (read the CSRF token from /api/me)
+CSRF=$(curl -s -b "$jar" localhost:8080/api/me | jq -r .csrfToken)
+curl -s -b "$jar" -X POST localhost:8080/api/notes \
   -H 'content-type: application/json' \
   -H "x-csrf-token: $CSRF" \
   -d '{"title":"Threat model","body":"Assets, actors, trust boundaries."}' | jq
 
 # Try without the CSRF header -> 403
-curl -i -b /tmp/owasp-cookies.txt -X POST localhost:8080/api/notes \
+curl -i -b "$jar" -X POST localhost:8080/api/notes \
   -H 'content-type: application/json' \
   -d '{"title":"No token","body":"should fail"}'
+rm -f -- "$jar"
 ```
 
 ## OWASP Top 10 (2021) mapping
@@ -67,7 +79,7 @@ curl -i -b /tmp/owasp-cookies.txt -X POST localhost:8080/api/notes \
 - Login is rate-limited to 10 attempts/minute/IP; the generic limit is 100/minute/IP.
 - Wrong username and wrong password return the same `401` message.
 - The session cookie is `HttpOnly` and `SameSite=Strict` in the lab. `Secure` is commented out because the lab is HTTP; enable it behind TLS.
-- State-changing requests require `x-csrf-token`; a cross-site form cannot set that header.
+- This lab checks `x-csrf-token` on note writes. Its login and logout handlers are separate.
 - Requesting another user's note returns `404`, not `403`.
 - Errors return a generic message; stack traces are logged only in development.
 

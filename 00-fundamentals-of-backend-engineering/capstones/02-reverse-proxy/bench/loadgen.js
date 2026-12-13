@@ -176,7 +176,7 @@ class Worker {
   }
 
   async run(deadline, record) {
-    while (!this.closed && Date.now() < deadline) {
+    while (!this.closed && performance.now() < deadline) {
       const startedAt = performance.now();
       this.socket.write(this.requestBytes);
 
@@ -209,15 +209,22 @@ async function runPhase(options, seconds, record) {
   const stats = { requests: 0, errors: 0, latencies: [] };
   if (seconds <= 0) return stats;
 
-  const deadline = Date.now() + seconds * 1000;
   const workers = Array.from(
     { length: options.connections },
     (_, index) => new Worker(index, options, stats),
   );
 
-  await Promise.all(workers.map((worker) => worker.connect()));
-  await Promise.all(workers.map((worker) => worker.run(deadline, record)));
-  for (const worker of workers) worker.close();
+  try {
+    await Promise.all(workers.map((worker) => worker.connect()));
+    // If a late completion counts, the time to finish it counts too.
+    const start = performance.now();
+    const deadline = start + seconds * 1000;
+    await Promise.all(workers.map((worker) => worker.run(deadline, record)));
+    stats.elapsedSeconds = (performance.now() - start) / 1000;
+    stats.startedAtMs = performance.timeOrigin + start;
+  } finally {
+    for (const worker of workers) worker.close();
+  }
 
   return stats;
 }
@@ -240,10 +247,12 @@ async function main() {
     target,
     connections: options.connections,
     durationSeconds: options.duration,
+    startedAtMs: measured.startedAtMs,
+    elapsedSeconds: measured.elapsedSeconds,
     warmupSeconds: options.warmup,
     requests: measured.requests,
     errors: measured.errors,
-    rps: measured.requests / options.duration,
+    rps: measured.requests / measured.elapsedSeconds,
     latencyMs: {
       p50: percentile(measured.latencies, 0.5),
       p95: percentile(measured.latencies, 0.95),
@@ -259,7 +268,7 @@ async function main() {
     return;
   }
 
-  console.log(`target=${target} connections=${options.connections} duration=${options.duration}s`);
+  console.log(`target=${target} connections=${options.connections} duration=${options.duration}s elapsed=${result.elapsedSeconds.toFixed(3)}s`);
   console.log(
     `requests=${result.requests} rps=${result.rps.toFixed(1)} errors=${result.errors}`,
   );

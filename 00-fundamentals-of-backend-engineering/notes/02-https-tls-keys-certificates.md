@@ -1,7 +1,14 @@
 # HTTPS, TLS, Keys and Certificates
 
-> Companion note for the missing **HTTPS, TLS, Keys and Certificates** lecture (1:01:38).
-> This is the longest gap in the local copy. It covers the cryptography behind TLS, how certificates establish trust, and how the TLS 1.2 / 1.3 handshakes actually work.
+**My prediction** — I trusted my local certificate and curl got a 200. The JSON still says `clientCertificateAuthorized: false`. Which side wrote that field?
+
+<details><summary>Check my reasoning</summary>
+
+The server wrote it about the client. I asked curl to check the server certificate. This server never asked curl for a client certificate. Those two observations fit together. I draw an arrow from the checker to the identity it checks before I use the word “trusted”.
+
+</details>
+
+In [lab 03](../code/03-https-tls/README.md) I trace `socket.authorized` into `tlsInfo`, then circle the argument I gave curl. If I remove just that argument, do I still get as far as the HTTP handler?
 
 ---
 

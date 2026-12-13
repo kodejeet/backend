@@ -1,10 +1,20 @@
 # 01 — The journey of a request (raw TCP)
 
+**My prediction** — I replace `kode` with `café` in the greeting. The two names have the same JavaScript length. Which number on the wire changes?
+
+<details><summary>Check my reasoning</summary>
+
+I get four UTF-16 code units either way. In UTF-8 the é in this spelling takes two bytes, so café occupies five bytes. Each occurrence adds one byte compared with kode. Content-Length counts the bytes of the entire response body. I measure that body after serialization.
+
+</details>
+
+I try `node -p "['kode','café','🦊'].map(s => [s.length, Buffer.byteLength(s)])"`. Then I find where [my server](raw-tcp-server.js) measures the whole reply. Does the encoded request path belong in that number?
+
 ## Concept
 
 Before Express, before HTTP parsing, a request is a sequence of bytes arriving on a TCP socket. The kernel completes the TCP handshake, places the connection in the accept queue, and your process calls `accept()`. Node wraps that accepted socket and emits `data` events.
 
-HTTP is a text protocol layered on top:
+In this lab the HTTP/1.1 request starts with text lines. I wait for the empty line marking the end of the headers. This tiny server handles one request and closes, and it has no body parser. For connection reuse I switch to [capstone 01](../../capstones/01-http-server/README.md).
 
 ```
 GET /hello?name=kode HTTP/1.1\r\n

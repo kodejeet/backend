@@ -1,5 +1,15 @@
 # Capstone 01 — HTTP/1.1 server from scratch
 
+**My prediction** — My GET sends 87 bytes. A HEAD and a conditional GET with a matching ETag both send zero body bytes. Which lengths do I expect in this server's headers?
+
+<details><summary>Check my reasoning</summary>
+
+For this book I see 87 on GET and HEAD. On a 304 the server leaves Content-Length out. If it included the field it would need the length of the corresponding 200 representation. I check another response on the same socket so a stray body can't hide behind an apparently correct status.
+
+</details>
+
+From this directory I run `TARGETS=node node --test --test-name-pattern='HEAD|ETag' test/conformance.test.js`. I trace the raw bytes in [the test](test/conformance.test.js) and compare [the HTTP length rule](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.6). I repeat with `npm test` for both languages.
+
 A small HTTP/1.1 server implemented twice, with no web framework:
 
 ```
@@ -22,7 +32,7 @@ Both expose the same API. The point is not the API — it is everything around i
 | `HEAD` | any `GET` route | headers only, no body |
 | anything else | any route | `405` + `Allow: GET, HEAD` |
 
-Every response includes `Content-Length`, `Date`, `Server`, `Connection`, and `X-Request-Id`. Successful `200` responses with a body include an `ETag`; send `If-None-Match` to get `304`.
+I get `Date`, `Server`, `Connection` and `X-Request-Id`. HEAD describes the GET length. This server omits `Content-Length` on a 304. Successful `200` responses with a body include an `ETag`; send `If-None-Match` to get `304`.
 
 ## Run
 
@@ -72,8 +82,8 @@ This builds the Go binary and runs the raw-socket conformance suite against both
 You can run one runtime only:
 
 ```bash
-npm test -- --test-name-pattern='node:'
-npm test -- --test-name-pattern='go:'
+npm run test:node
+npm run test:go
 ```
 
 ## Benchmark

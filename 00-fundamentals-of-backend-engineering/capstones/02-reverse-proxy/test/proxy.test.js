@@ -33,12 +33,13 @@ const targets = [
     command: GO_BIN,
     args: [],
     cwd: GO_DIR,
-    skip: !fs.existsSync(GO_BIN) && "Go binary not built. Run `npm run build:go`.",
   },
-].filter((target) => {
-  const only = (process.env.TARGETS || "").split(",").filter(Boolean);
-  return only.length === 0 || only.includes(target.name);
-});
+].filter(target => (process.env.TARGETS || "node,go").split(",").includes(target.name));
+
+if (!targets.length) throw new Error("Choose TARGETS=node or TARGETS=go.");
+if (targets.some(target => target.name === "go") && !fs.existsSync(GO_BIN)) {
+  throw new Error("Go binary missing. Run npm test to build it, or npm run test:node.");
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -84,6 +85,7 @@ function request(port, requestPath, { method = "GET", headers = {}, body } = {})
 async function startUpstream(options) {
   const state = {
     name: options.name,
+    failRequests: 0,
     failHealth: Boolean(options.failHealth),
     failPath: options.failPath || null,
   };
@@ -115,6 +117,7 @@ async function startUpstream(options) {
     }
 
     if (url.pathname === "/fail") {
+      state.failRequests += 1;
       const fails = state.failPath && url.pathname.startsWith(state.failPath);
       response.writeHead(fails ? 502 : 200, { "content-type": "application/json" });
       response.end(JSON.stringify({ name: state.name, failed: Boolean(fails) }));
@@ -352,7 +355,7 @@ async function websocketEcho(port, requestPath) {
 // ---------------------------------------------------------------------------
 
 for (const target of targets) {
-  describe(`${target.name}: reverse proxy conformance`, { skip: target.skip }, () => {
+  describe(`${target.name}: reverse proxy conformance`, () => {
     test("round robin distributes requests across healthy upstreams", async () => {
       await withProxy(target, [{ name: "a" }, { name: "b" }, { name: "c" }], {}, async ({ proxy }) => {
         const names = [];
@@ -377,6 +380,20 @@ for (const target of targets) {
 
           const stats = JSON.parse((await request(proxy.port, "/__proxy/stats")).body);
           assert.ok(stats.retries >= 1);
+        },
+      );
+    });
+
+    test("a POST reaching a 502 origin is never replayed", async () => {
+      await withProxy(
+        target,
+        [{ name: "a", failPath: "/fail" }, { name: "b" }],
+        { MAX_RETRIES: "2" },
+        async ({ proxy, upstreams }) => {
+          const response = await request(proxy.port, "/fail", { method: "POST", body: "order=42" });
+          assert.equal(response.status, 502);
+          // The final status alone cannot tell me how many origins saw the write.
+          assert.deepEqual(upstreams.map(origin => origin.failRequests), [1, 0]);
         },
       );
     });

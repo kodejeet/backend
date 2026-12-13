@@ -1,7 +1,14 @@
 # SELECT COUNT (*) and Backend Performance
 
-> Companion note for the missing **SELECT COUNT (\*) can impact your Backend Application performance** lecture (20:15).
-> Why exact counts are expensive in Postgres, how MVCC makes it worse, and what to do instead.
+**My prediction** — My list displays 20 posts and a Next button. The exact count takes longer than fetching the posts. What's the smallest extra piece of information the button needs?
+
+<details><summary>Check my reasoning</summary>
+
+I need to know whether row 21 exists. I ask for 21 rows in a stable order, show the first 20 and use the extra row to enable Next. The cursor points at the last row I showed. Using the hidden row's ID with a strict greater-than condition would skip it.
+
+</details>
+
+I make a pretend page of two IDs, 4 and 8, with 15 waiting behind them. I try cursors 8 and 15 in [the keyset query](../code/08-postgres-count/queries.sql). Then I explain which UI change would force me to calculate a total again.
 
 ---
 
@@ -41,7 +48,7 @@ Postgres stores multiple versions of a row. A row is visible only if:
 The count must evaluate this for every candidate row. Dead tuples and bloat increase the work.
 
 - `COUNT(*)` and `COUNT(1)` are equivalent in Postgres.
-- `COUNT(column)` excludes `NULL`s and can't use the same optimizations.
+- `COUNT(column)` skips `NULL`s. I check the plan before assuming a particular scan.
 - `COUNT(DISTINCT column)` is even more expensive (sort/hash).
 
 ### See the plan
@@ -137,11 +144,17 @@ Read:
 SELECT value FROM counters WHERE name = 'users';
 ```
 
-This is O(1). The challenge is keeping it correct.
+I look up one key instead of counting every visible user. If I only refresh periodically, the exact count is for the refresh snapshot. An empty `counters` table also has no row for an UPDATE to increment.
 
 ### Option B — triggers
 
+I assume an existing `users` table and the empty `counters` table above. I install the trigger and seed the starting total with writers paused. I count all users here. [Lab 08](../code/08-postgres-count/README.md) adds the harder case of a row changing groups.
+
 ```sql
+BEGIN;
+LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE;
+INSERT INTO counters (name, value) SELECT 'users', count(*) FROM users;
+
 CREATE OR REPLACE FUNCTION bump_user_count()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -157,6 +170,7 @@ $$;
 CREATE TRIGGER users_count_trg
 AFTER INSERT OR DELETE ON users
 FOR EACH ROW EXECUTE FUNCTION bump_user_count();
+COMMIT;
 ```
 
 **Caveat:** the counter row becomes a hot spot. At high write rates, use **sharded counters** (e.g. 16 rows, sum them on read) or update asynchronously.
@@ -165,7 +179,7 @@ FOR EACH ROW EXECUTE FUNCTION bump_user_count();
 flowchart LR
     I["INSERT / DELETE on users"] --> T["Trigger"]
     T --> C["counters table<br/>value = value ± 1"]
-    Q["SELECT value FROM counters"] --> R["O(1) read"]
+    Q["SELECT value FROM counters"] --> R["One key lookup"]
 ```
 
 ### Option C — approximate / probabilistic
@@ -184,7 +198,7 @@ flowchart LR
 -- Instead of COUNT + OFFSET
 SELECT id, title
 FROM posts
-WHERE id > $last_id
+WHERE id > $1  -- last ID displayed, bound by the client
 ORDER BY id
 LIMIT 21;  -- 20 + 1 to detect "has more"
 ```
@@ -247,12 +261,14 @@ Better:
 ```sql
 SELECT id, title, created_at
 FROM posts
-WHERE category = 'news' AND (created_at, id) < ($last_created_at, $last_id)
+WHERE category = 'news' AND (created_at, id) < ($1, $2)
 ORDER BY created_at DESC, id DESC
 LIMIT 20;
 ```
 
-This is **keyset pagination**. It uses the index and stays fast at any page depth. You lose random page access, which most feeds don't need.
+For this example I assume a news table with a `category` column and non-null sort keys. I bind the last displayed timestamp and ID as `$1` and `$2`. A matching index such as `(category, created_at DESC, id DESC)` can let PostgreSQL seek to that position. I check the plan. The tradeoff is that jumping straight to page 4,000 needs a cursor or some other way to locate it. [PostgreSQL explains why skipped rows cost work](https://www.postgresql.org/docs/current/queries-limit.html).
+
+The [lab table](../code/08-postgres-count/schema.sql) uses a simpler ID-only example. It has no category column.
 
 ---
 

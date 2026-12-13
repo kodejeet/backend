@@ -254,7 +254,7 @@ const heartbeat = setInterval(() => {
   for (const client of clients) {
     if (client.alive === false) {
       console.log(`[${client.id}] heartbeat missed; terminating`);
-      client.socket.terminate();
+      client.socket.destroy(); // HTTP upgrade gives us a raw TCP socket.
       clients.delete(client);
       continue;
     }

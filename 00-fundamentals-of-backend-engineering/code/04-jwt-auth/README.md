@@ -1,8 +1,18 @@
 # 04 — JSON Web Tokens (JWT)
 
+**My prediction** — I start with no session, then sign in as the demo user. What statuses should I see for the anonymous profile, my own profile and the admin page?
+
+<details><summary>Check my reasoning</summary>
+
+I expect 401, 200 and 403. First I have no identity. Then the server accepts my demo identity. The final request reaches a role check and my user role doesn't have admin permission. Repeating the login as the same user won't change that role.
+
+</details>
+
+I find both decisions in [server.js](server.js). In the decode exercise below I ask which line checks a signature. If all I can point at is a Base64 decoder, I haven't verified anything.
+
 ## Concept
 
-A JWT is three base64url-encoded parts joined by dots:
+The signed JWT in this lab has three base64url-encoded parts joined by dots.
 
 ```
 header.payload.signature
@@ -47,7 +57,7 @@ curl -s localhost:8080/api/admin -H "authorization: Bearer $ADMIN" | jq
 Decode the token yourself:
 
 ```bash
-python3 - <<'PY'
+TOKEN="$TOKEN" python3 - <<'PY'
 import base64, json, os
 token = os.environ["TOKEN"]
 for part in token.split(".")[:2]:

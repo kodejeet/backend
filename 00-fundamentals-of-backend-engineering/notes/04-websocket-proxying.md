@@ -1,7 +1,14 @@
 # WebSocket Proxying
 
-> Companion note for the missing **WebSocket Proxying** lecture (23:21).
-> Covers the Upgrade handshake, Layer 4 vs Layer 7 proxying, nginx/HAProxy/Envoy configuration, timeouts, and the failure modes that bite in production.
+**My prediction** — My browser got `101` through a proxy. The first message never came back. What did I prove, and which two connections do I draw?
+
+<details><summary>Check my reasoning</summary>
+
+I saw the HTTP switch on the browser side. I draw browser ↔ proxy and proxy ↔ origin. Now bytes have to move in both directions. I want an echo after the switch. A successful handshake alone can't tell me whether the return path works or idle sockets stay open.
+
+</details>
+
+I compare [a direct text echo](../code/06-websocket/README.md) with [the proxy test](../capstones/02-reverse-proxy/test/proxy.test.js). I find the first assertion after the upgrade. Does that exercise a browser's whole WebSocket implementation or only the tunnel?
 
 ---
 

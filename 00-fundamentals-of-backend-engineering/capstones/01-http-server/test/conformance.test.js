@@ -32,9 +32,13 @@ const targets = [
     command: GO_BIN,
     args: [],
     cwd: GO_DIR,
-    skip: !fs.existsSync(GO_BIN) && "Go binary not built. Run `npm run build:go`.",
   },
-];
+].filter(target => (process.env.TARGETS || "node,go").split(",").includes(target.name));
+
+if (!targets.length) throw new Error("Choose TARGETS=node or TARGETS=go.");
+if (targets.some(target => target.name === "go") && !fs.existsSync(GO_BIN)) {
+  throw new Error("Go binary missing. Run npm test to build it, or npm run test:node.");
+}
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -119,7 +123,7 @@ function parseResponse(buffer, { head = false } = {}) {
   }
 
   const declaredLength = Number(headers["content-length"] || 0);
-  const framedLength = head ? 0 : declaredLength;
+  const framedLength = head || match[1] === "304" ? 0 : declaredLength;
   const total = headerEnd + 4 + framedLength;
   if (buffer.length < total) return null;
 
@@ -234,7 +238,7 @@ async function expectConnectionRefused(port) {
 }
 
 for (const target of targets) {
-  describe(`${target.name}: HTTP conformance`, { skip: target.skip }, () => {
+  describe(`${target.name}: HTTP conformance`, () => {
     let server;
 
     before(async () => {
@@ -329,7 +333,7 @@ for (const target of targets) {
       }
     });
 
-    test("ETag produces a 304 with an empty body", async () => {
+    test("ETag produces a 304 with an empty body", async (t) => {
       const client = await connect(server.port);
       try {
         client.send(requestText("/api/books/1"));
@@ -338,11 +342,29 @@ for (const target of targets) {
         const etag = first.headers.etag;
         assert.ok(etag);
 
+        client.send(requestText("/api/books/1", { method: "HEAD" }));
+        const head = await client.read({ head: true });
+        assert.equal(head.status, 200);
+        assert.equal(head.declaredLength, first.body.length);
+        assert.equal(head.body.length, 0);
+
         client.send(requestText("/api/books/1", { headers: { "If-None-Match": etag } }));
         const cached = await client.read();
         assert.equal(cached.status, 304);
         assert.equal(cached.headers.etag, etag);
         assert.equal(cached.body.length, 0);
+        if (cached.headers["content-length"] !== undefined) {
+          assert.equal(cached.declaredLength, first.body.length);
+        }
+        for (const [label, response] of [["GET", first], ["HEAD", head], ["conditional GET", cached]]) {
+          const length = response.headers["content-length"] ?? "absent";
+          t.diagnostic(`${label} -> ${response.status}, length ${length}, body ${response.body.length} bytes`);
+        }
+        // Stray bytes from a 304 would corrupt the next status line.
+        client.send(requestText("/api/books/1"));
+        const next = await client.read();
+        assert.equal(next.status, 200);
+        assert.deepEqual(next.body, first.body);
       } finally {
         client.destroy();
       }

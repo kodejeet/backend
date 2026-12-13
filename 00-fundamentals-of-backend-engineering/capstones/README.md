@@ -1,8 +1,15 @@
 # Capstones — build the backend, don't just read about it
 
-These are course-aligned systems labs. Each capstone is built **from scratch**, tested, benchmarked, deliberately broken, and written up. They are not copies of existing apps and they are not tutorials.
+I have two working systems here. The others on the ladder are project ideas. I start by running the same case against both languages and explaining the behavior in terms of one connection.
 
-The goal is founding-engineer depth: protocol fluency, correctness under failure, performance measurement, and the ability to operate what you build.
+```bash
+# From capstones/ with Node 24 and Go 1.22+
+(cd 01-http-server && npm test)
+(cd 02-reverse-proxy && npm test)
+node check-clock.js
+```
+
+Each `npm test` builds its Go target. I use `npm run test:node` for a Node-only run. I expect 12 cases per language for HTTP and 11 for the proxy. [My timing check](check-clock.js) measures the cost of waiting for the last response. I keep the original benchmark reports as historical observations.
 
 ## Rules
 
@@ -31,7 +38,7 @@ The goal is founding-engineer depth: protocol fluency, correctness under failure
 
 Capstone 01 is complete: two servers, 24 conformance tests, a multi-process benchmark harness, and [measured results](01-http-server/RESULTS.md).
 
-Capstone 02 is complete: one proxy contract, two implementations, 20 shared
+Capstone 02 is complete: one proxy contract, two implementations, 22 shared
 conformance tests, a chaos drill, and [measured results](02-reverse-proxy/RESULTS.md).
 
 ## 12-week schedule at ~4 hours/day

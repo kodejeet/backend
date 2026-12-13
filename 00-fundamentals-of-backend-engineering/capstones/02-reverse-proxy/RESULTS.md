@@ -1,5 +1,7 @@
 # Results — reverse proxy, Node vs Go
 
+> Historical run. These numbers use the original requested duration as the denominator. The [current harness](bench/run.js) measures from the first worker start through the last completion. I rerun both sides with the same harness before comparing. [Check the arithmetic](../check-clock.js).
+
 Measured on the same machine, same payload, same client pool, same origin.
 
 ## What was measured

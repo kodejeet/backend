@@ -1,27 +1,17 @@
 # Fundamentals of Backend Engineering — Study Pack
 
-A structured companion to Hussein Nasser's **Fundamentals of Backend Engineering** course, built around the gaps in my local copy and the labs I wanted to run.
+**[Start here — I can get a 200 while a server is shutting down](START-HERE.md)**
 
-> **Official course:** 8 sections · 64 lectures · 20h 2m
-> **Local video copy:** 49 lectures · 15h 34m 48s
-> **Notes + labs here:** 14 missing lectures · 4h 27m 35s of material
+When I say “the request worked”, do I mean the client got a full body, my handler finished, or the database committed? I can make those three disagree. That's where I start learning.
 
-The local copy was missing 14 lectures. Instead of skipping them, this folder contains:
+I use this alongside Hussein Nasser's *Fundamentals of Backend Engineering*. I have [14 companion notes](notes/README.md), [11 labs](code/README.md), [two built capstones](capstones/README.md) in Node and Go and [three exercises I write from scratch](practice/README.md). The [local checklist](notes/README.md) has a one-item discrepancy with its original headline.
 
-- **14 study notes** — original companions (not transcripts) with diagrams, commands, and links.
-- **11 hands-on labs** — zero-dependency Node.js code for the ideas that are hard to learn by reading alone.
-- **Capstones** — larger systems built from scratch, tested, benchmarked, and deliberately broken. [Start here](capstones/README.md); capstone 01 is an HTTP/1.1 server in both Node and Go.
-- **Proxy/TLS configs** — nginx, HAProxy, and Envoy references.
-
-## How to use this pack
-
-1. **Read the note first** for the mental model and diagrams.
-2. **Run the matching lab** and observe the behaviour with real commands.
-3. **Watch the lecture** (if you have it) and map it back to the note.
-4. **Answer the checkpoint questions** in the lab README.
-5. **Write a 5-line summary** in your own words. If you can't, re-read the note.
-
-For lectures that are present in the local copy, use the note as a refresher and the lab as a sanity check.
+```bash
+# From this folder, with Node 24 and Python 3
+node --test --test-name-pattern=shutdown code/test/labs.test.js
+python3 study.py --topic shutdown --replay
+node practice/check.js --start
+```
 
 ## Notes
 
@@ -46,10 +36,12 @@ See [notes/README.md](notes/README.md) for the section-by-section status and the
 
 ## Labs
 
-Start with [code/README.md](code/README.md) for requirements and the full map. Quick start:
+I check [requirements and ports](code/README.md) first. Each server below runs in the foreground. I stop it with Ctrl+C before starting another on the same port.
 
 ```bash
 cd code
+npm test                  # all Node labs, temporary loopback ports
+bash 08-postgres-count/run.sh   # separate, disposable PostgreSQL lab
 npm run journey          # raw TCP + HTTP by hand
 npm run http             # routing/serialization
 ./03-https-tls/generate-cert.sh && npm run https

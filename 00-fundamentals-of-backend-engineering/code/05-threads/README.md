@@ -1,5 +1,15 @@
 # 05 — When do you use threads? Processes, workers, and async I/O
 
+**My prediction** — I run `fib(20)` and `fib(38)` on the main thread. Both say zero interval ticks. Did they cause the same delay?
+
+<details><summary>Check my reasoning</summary>
+
+I schedule an interval and clear it before the current turn returns, so neither run can show a tick. A separate one-shot timer stays scheduled. If the 100 ms timer runs after 390 ms, I measure about 290 ms of lateness. I compare elapsed time and responsiveness separately.
+
+</details>
+
+I run all three scripts with the same `FIB_N`. I write the answer, elapsed time and evidence of other work happening while I waited. When I lower N until the worker finishes in under 100 ms, zero ticks becomes a perfectly reasonable result.
+
 ## Concept
 
 Node runs your JavaScript on **one main thread**. That does not mean it can only do one thing at a time:
@@ -13,9 +23,9 @@ The question is not "threads or no threads". It is **what kind of work is blocki
 
 | Workload | Best tool |
 |---|---|
-| Waiting on network/disk | Async I/O (no extra thread) |
+| Waiting on network/disk | Async I/O, with pool threads for many filesystem calls |
 | Hashing, image resize, JSON of 100 MB | Worker thread or native addon |
-| Untrusted code, crash isolation, separate memory | Child process / sandbox |
+| Crash isolation, separate memory | Child process |
 | CPU-bound work that can be split | Worker pool (`piscina`, `workerpool`) |
 | Long-running background jobs | Queue + separate worker process |
 
@@ -29,19 +39,20 @@ npm run threads:worker     # main loop stays responsive
 npm run threads:child      # separate process, IPC result
 ```
 
-Try different sizes:
+I hold the input steady first. Then I repeat all three runs with a smaller value.
 
 ```bash
 FIB_N=38 npm run threads:blocking
-FIB_N=42 npm run threads:worker
+FIB_N=38 npm run threads:worker
+FIB_N=38 npm run threads:child
 ```
 
 Compare wall-clock time and timer ticks. The worker/child versions may be slightly slower for small `N` because of startup overhead; the win is responsiveness, not raw single-task speed.
 
 ## What to observe
 
-- `blocking.js`: the interval fires once or twice, then a long gap, then the result. The event loop was blocked.
-- `worker.js`: ticks keep coming at ~100 ms while the worker computes.
+- `blocking.js`: the interval is cleared in the same turn, so I get zero ticks even with a tiny input. I use the separate 100 ms timer to measure how late a callback runs.
+- `worker.js`: for a long enough computation, I see ticks while the worker runs.
 - `child-process.js`: the parent keeps ticking; the child has a different PID.
 
 ## libuv thread pool
@@ -68,7 +79,7 @@ console.log(process.env.UV_THREADPOOL_SIZE || 4);
 | Startup | Faster | Slower |
 | Crash isolation | Process can still crash | Parent survives child crash |
 | Communication | `postMessage`, `SharedArrayBuffer` | IPC, sockets, files |
-| Best for | CPU-bound JS, parallel data processing | Untrusted code, isolation, different runtime |
+| Best for | CPU-bound JS, parallel data processing | Fault isolation, separate memory, different runtime |
 
 ## Production notes
 

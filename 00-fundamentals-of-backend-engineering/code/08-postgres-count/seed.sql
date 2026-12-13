@@ -1,6 +1,5 @@
 -- Seed 200,000 posts across 1,000 authors.
--- Run after schema.sql:
---   psql "$DATABASE_URL" -f seed.sql
+SET search_path = count_lab;
 
 INSERT INTO posts (author_id, title, body, published, created_at)
 SELECT

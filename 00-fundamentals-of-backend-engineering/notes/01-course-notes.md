@@ -1,7 +1,14 @@
 # Course Notes (Introduction)
 
-> Companion note for the missing **Course Notes** lecture (3:30).
-> This lecture is the instructor's orientation: what the course covers, why the topics are ordered this way, and how to avoid the usual protocol confusion.
+**My prediction** — I type `curl http://127.0.0.1:8080/hello` in lab 01. Which of DNS, TCP, TLS, HTTP, Express and Postgres actually has work to do here?
+
+<details><summary>Check my reasoning</summary>
+
+I supplied a numeric address. The client opens a TCP connection on loopback and sends an HTTP/1.1 request. The little Node server reads the bytes and builds the reply itself. No hostname lookup is needed for that address, and this path uses neither TLS nor a framework nor a database.
+
+</details>
+
+I open [the raw server](../code/01-request-journey/raw-tcp-server.js) and underline the first line where `/hello` has meaning. Then I switch to [the router](../code/02-http-routing/server.js). Where does my code first see a request that's already parsed?
 
 ---
 
@@ -60,13 +67,13 @@ flowchart TB
     H --> T --> S --> P --> F
 ```
 
-**Rule of thumb:** each layer only knows its own header. TCP does not know what HTTP is. IP does not know what TCP is.
+I can read the IP protocol field to identify the next protocol without parsing a book ID. TCP carries an ordered stream. My HTTP parser works out where the headers end and the application decides what `/api/books/1` means.
 
 ---
 
 ## 3. The three questions to ask about any backend
 
-1. **How does the client and server talk?** → communication pattern
+1. **How do the client and server talk?** → communication pattern
 2. **What language do they speak, and what guarantees does it give?** → protocol
 3. **How does the server execute the work?** → execution model
 

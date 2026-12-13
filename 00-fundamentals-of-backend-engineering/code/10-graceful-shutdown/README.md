@@ -1,5 +1,15 @@
 # 10 — HTTP graceful connection shutdown
 
+**My prediction** — I give a 450 ms request only 120 ms of grace right after it starts. My supervisor says the process exited cleanly. What must I check on the client before trusting that result?
+
+<details><summary>Check my reasoning</summary>
+
+Did it get a complete 200 and the body? Destroying the last socket can unblock the ordinary close callback, even though the response was lost. Here the deadline path sets the failure status first. I expect a disconnect and exit 1. With 1,500 ms of grace I expect a complete body and exit 0.
+
+</details>
+
+I find the line that sets the failure status in [the deadline callback](server.js). I move it after socket destruction on paper and draw which callback might win.
+
 ## Concept
 
 A deploy sends `SIGTERM`. If the process exits immediately:
@@ -20,49 +30,38 @@ Graceful shutdown is a sequence:
 
 The order matters. If you close the listener before deregistering, the load balancer keeps sending requests to a socket that no longer accepts them.
 
-## Run it
+## I time the deploy
+
+From `code/` I run the two shutdown cases in [labs.test.js](../test/labs.test.js).
 
 ```bash
-cd 00-fundamentals-of-backend-engineering/code
-npm run shutdown
+node --test --test-name-pattern=shutdown test/labs.test.js
 ```
 
-In another terminal:
+Each test starts a private child, waits for `450ms started` in the log and sends `SIGTERM` to that process. Sending the signal before the handler starts would test a different thing.
+
+| Grace after the signal | Client waiting for `/slow?ms=450` | Exit |
+|---|---|---|
+| 1,500 ms | 200, `sleptMs: 450`, `Connection: close` | 0 |
+| 120 ms | socket closes before the response | 1 |
+
+I can see the race in [server.js](server.js). The deadline destroys the last socket. That can unblock the normal close callback before the fallback timer exits with code 1. The old client lost its response while the process reported success. I record the failure **before** destroying anything.
+
+## I try a second client
+
+In one terminal in `code/` I run `GRACE_MS=10000 node 10-graceful-shutdown/server.js`. In another I run
 
 ```bash
-curl -s localhost:8080/health
-
-# Start a slow request, then send SIGTERM while it is in flight
-curl -s 'localhost:8080/slow?ms=5000' &
-sleep 1
-kill -TERM $(pgrep -f '10-graceful-shutdown/server.js')
+curl -i 'http://127.0.0.1:8080/slow?ms=5000'
 ```
 
-Watch the server log. The slow request should finish with `200`; new requests should get `503`; the process should exit after the last response.
+Once I see `started` I press Ctrl+C once in the server terminal. While the first request drains I use a third terminal for `curl -i http://127.0.0.1:8080/health`.
 
-Try a request that outlives the grace period:
-
-```bash
-GRACE_MS=2000 npm run shutdown
-curl -s 'localhost:8080/slow?ms=10000' &
-sleep 0.5
-kill -TERM $(pgrep -f '10-graceful-shutdown/server.js')
-```
-
-The server force-closes after 2s and exits `1`.
-
-## Keep-alive experiment
-
-```bash
-# Reuse one connection for several requests
-curl -v --keepalive-time 60 localhost:8080/health localhost:8080/health
-```
-
-While the connection is idle, send `SIGTERM`. `server.closeIdleConnections()` should close it immediately, while active requests continue.
+The fresh connection can be refused. [Node closes the listener](https://nodejs.org/api/http.html#serverclosecallback), so my handler never sees it. A request that still reaches the handler on an accepted connection during the drain gets the `503` branch. An idle keep-alive socket may already be gone. A client that got an error after sending a write still needs to find out whether the write committed.
 
 ## Kubernetes / production notes
 
-A typical pod lifecycle:
+Here is a deployment sketch. The local test covers the Node process only. I budget time for the hook and the drain together, and check when traffic actually stops arriving.
 
 ```yaml
 lifecycle:

@@ -1,38 +1,44 @@
 # The Journey of a Request to the Backend
 
-> Companion note for the missing **The Journey of a Request to the Backend** lecture (4:51).
-> This is the short overview. For the full walkthrough with syscalls, kernel queues, and packet-level detail, read [53 - The Journey of a Request to the Backend (Video)](07-request-journey-syscalls.md).
+**My prediction** — I call the same URL twice. My second call is faster. How do I tell whether the handler got faster or I just skipped connection setup?
+
+<details><summary>Check my reasoning</summary>
+
+I send both URLs in one curl invocation, watch for reuse in verbose output and compare the server's per-request durations with the client's totals. If the handler timings barely move but the second call reuses the socket, connection setup is one plausible contributor. I repeat before drawing a conclusion.
+
+</details>
+
+With [lab 02](../code/02-http-routing/README.md) running I try `curl -v http://127.0.0.1:8080/health http://127.0.0.1:8080/health`. I mark the two request IDs and count the connects. [Note 07](07-request-journey-syscalls.md) takes me underneath the handler.
 
 ---
 
 ## 1. The one-diagram answer
 
+I draw the cold path for HTTPS over TCP with TLS ending at the proxy. This diagram assumes a separate plain HTTP connection from the proxy to the application. A proxy could also use TLS on that second connection.
+
 ```mermaid
 flowchart TD
-    U["User clicks / fetches a URL"] --> B["Browser / client"]
-    B --> C{"Cache fresh?"}
-    C -- Yes --> R0["Render from cache"]
-    C -- No --> D["DNS: name → IP"]
-    D --> E["Transport: TCP handshake or QUIC"]
-    E --> F["TLS: authenticate + encrypt"]
+    B["Browser"] --> C{"Fresh local response?"}
+    C -- Yes --> R["Use it"]
+    C -- No --> D["Resolve hostname if needed"]
+    D --> E["Connect to edge or reuse a connection"]
+    E --> F["TLS with edge on a new connection"]
     F --> G["HTTP request"]
-    G --> H["Network: Wi-Fi → ISP → internet"]
-    H --> I["Edge: CDN / load balancer / reverse proxy"]
-    I --> J["Server NIC → kernel"]
-    J --> K["Accept queue → backend process"]
-    K --> L["TLS decrypt → HTTP parse → route"]
-    L --> M["Application logic"]
-    M --> N["DB / cache / downstream services"]
-    N --> M
-    M --> O["Serialize response"]
-    O --> I
-    I --> B
-    B --> U
+    E -->|already connected| G
+    G --> H["Edge decrypts and parses HTTP"]
+    H --> I["Proxy opens or reuses a backend connection"]
+    I --> J["App parses request and runs handler"]
+    J --> K["Optional database or cache call"]
+    K --> L["App sends response to proxy"]
+    J --> L
+    L --> M["Edge sends encrypted response to browser"]
 ```
+
+On a reused connection I skip setup. In [lab 03](../code/03-https-tls/README.md) I take the edge out of this drawing. Node itself terminates TLS. In [lab 01](../code/01-request-journey/README.md) there's no TLS at all.
 
 ---
 
-## 2. The layers, in order
+## 2. The layers I can inspect
 
 | Step | What happens | Typical tools |
 |---|---|---|
@@ -40,9 +46,9 @@ flowchart TD
 | **DNS** | Resolve hostname to A/AAAA records | `dig`, `nslookup` |
 | **Transport** | TCP 3-way handshake, or QUIC handshake over UDP | `ss`, `tcpdump` |
 | **TLS** | Certificate validation, key exchange, encryption | `openssl s_client` |
-| **HTTP** | Request line, headers, body; HTTP/1.1, /2, or /3 | `curl -v`, devtools |
+| **HTTP** | HTTP/1.1 request line and headers, or framed HTTP/2 or HTTP/3 messages | `curl -v`, devtools |
 | **Network** | Routing, NAT, MTU, congestion control | `mtr`, `traceroute` |
-| **Server kernel** | NIC → SYN queue → accept queue → socket | `ss -lnt`, `nstat` |
+| **Server kernel** | For new TCP connections, handshake → accept queue → accepted socket | `ss -lnt`, `nstat` |
 | **Backend** | `accept()`, read, decrypt, parse, route, execute | `strace`, app logs |
 | **Data** | Queries, cache hits, downstream RPCs | `EXPLAIN`, traces |
 | **Response** | Serialize, write, ACK, keep-alive | `curl -w`, `tcpdump` |
@@ -51,13 +57,9 @@ flowchart TD
 
 ## 3. What "the backend" actually sees
 
-The backend does **not** see "an HTTP request". It sees:
+I ask where I am standing. A handler built on `node:http` receives a parsed request. Underneath it, the runtime accepted a socket and read the bytes. If this process terminates TLS it decrypts the records before parsing HTTP. In the edge example above that decryption already happened upstream.
 
-1. A file descriptor returned by `accept()`.
-2. A stream of bytes in a socket receive buffer.
-3. TLS records it must decrypt.
-4. An HTTP message it must parse.
-5. A route and handler it must execute.
+Here is the direct TLS version on a fresh TCP connection.
 
 ```mermaid
 flowchart LR
@@ -88,7 +90,7 @@ A useful exercise: assign a budget to every hop.
 | Database query | 1–50 ms |
 | Serialization + network | 1–20 ms |
 
-If your p95 is 800 ms and the handler only takes 30 ms, the budget tells you where to look next.
+I line up timestamps for the same request. If handler time already includes the database wait, adding that query again double-counts it. Subtracting two p95s from separate reports also mixes requests. I trace one slow request first.
 
 ---
 
@@ -118,7 +120,7 @@ sudo tcpdump -i any -nn 'host example.com and tcp port 443'
 
 ## 6. Further reading
 
-- Detailed companion: [53 - The Journey of a Request to the Backend (Video)](07-request-journey-syscalls.md)
+- Detailed companion: [07 — The request at syscall level](07-request-journey-syscalls.md)
 - High Performance Browser Networking: <https://hpbn.co/>
 - MDN: How the web works — <https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works>
 - Cloudflare Learning Center: <https://www.cloudflare.com/learning/>

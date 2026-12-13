@@ -6,11 +6,20 @@ Runnable, **zero-dependency** Node.js labs that turn the course notes into thing
 
 ## Requirements
 
-- Node.js **18+** (tested on Node 24)
+- Node.js **24** for the test suite, including the built-in WebSocket client
 - `curl`, `openssl`, `ss` (Linux; macOS has similar tools)
-- Optional: Docker + PostgreSQL 16 for the SQL lab
+- Bash and OpenSSL for the TLS test, `jq` for optional manual examples
+- PostgreSQL server tools for lab 08 (tested on 16 and 18)
 
-No `npm install` is needed. Each lab uses only Node built-ins.
+No `npm install` is needed. I run these commands from `code/`.
+
+```bash
+npm test
+node --test --test-name-pattern=shutdown test/labs.test.js
+bash 08-postgres-count/run.sh
+```
+
+[The Node checks](test/labs.test.js) start private processes on loopback, generate a throwaway TLS certificate and clean up. PostgreSQL runs separately. I try the [closed-book exercises](../practice/README.md) once I can predict the outputs.
 
 ## Lab map
 
@@ -54,9 +63,9 @@ Each lab folder has its own `README.md` with:
 | 06 WebSocket | 8081 |
 | 09 OWASP | 8080 |
 | 10 graceful shutdown | 8080 |
-| 11 polling / SSE | 8080, 8082, 8083 |
+| 11 polling / SSE | 8082, 8083, 8084 |
 
-Only run one lab on a port at a time, or override with `PORT=...`.
+I stop a server before reusing its port, or set `PORT`. Lab 03 uses `HTTP_PORT` and `HTTPS_PORT`. Lab 07 chooses a free port.
 
 ## Conventions in the code
 

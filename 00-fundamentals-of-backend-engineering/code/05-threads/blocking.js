@@ -29,6 +29,12 @@ const interval = setInterval(() => {
 const startedAt = performance.now();
 console.log(`Computing fib(${N}) on the main thread...`);
 
+// The interval is cancelled before it ever gets a turn. This separate
+// timer stays scheduled so I can actually measure the delay.
+setTimeout(() => {
+  const waited = performance.now() - startedAt;
+  console.log(`A ${INTERVAL_MS}ms timer ran after ${waited.toFixed(0)}ms`);
+}, INTERVAL_MS);
 const result = fib(N);
 const elapsed = performance.now() - startedAt;
 
@@ -38,4 +44,4 @@ const expectedTicks = Math.floor(elapsed / INTERVAL_MS);
 console.log(`fib(${N}) = ${result}`);
 console.log(`Blocked for ${elapsed.toFixed(0)}ms`);
 console.log(`Timer ticks: ${ticks} (expected ~${expectedTicks} if the loop were free)`);
-console.log("OBSERVE: ticks are far fewer than expected because the event loop was blocked.");
+console.log("OBSERVE: compare timer delay with the time spent in fib.");

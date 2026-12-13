@@ -7,8 +7,10 @@
     "build:go": "cd go && mkdir -p bin && go build -o bin/http-server .",
     "start:node": "node node/server.js",
     "start:go": "cd go && go run .",
-    "test": "npm run build:go && node --test test/conformance.test.js",
-    "bench": "node bench/run.js"
+    "test": "npm run build:go && TARGETS=node,go node --test test/conformance.test.js",
+    "bench": "node bench/run.js",
+    "test:node": "TARGETS=node node --test test/conformance.test.js",
+    "test:go": "npm run build:go && TARGETS=go node --test test/conformance.test.js"
   },
   "engines": {
     "node": ">=20"

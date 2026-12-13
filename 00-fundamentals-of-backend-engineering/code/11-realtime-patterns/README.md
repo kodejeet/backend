@@ -1,5 +1,15 @@
 # 11 — Realtime patterns: polling, long polling, SSE, WebSocket
 
+**My prediction** — I see `id: 2` in one SSE frame but `eventId: 1` in its JSON. Did I miss a tick on the network?
+
+<details><summary>Check my reasoning</summary>
+
+Both values came in the same frame. In the old lab the argument object captured the previous ID before send incremented it. Now send assigns the number once and uses it in both places. A gap between different frames is a separate question because the counter is shared.
+
+</details>
+
+I sketch the call order for `send("tick", { eventId })` and compare it with [the current sender](sse/server.js). I open two streams and check agreement within each frame even if the sequence in one tab jumps.
+
 ## Concept
 
 "Realtime" is a spectrum. Pick the simplest mechanism that meets the latency and direction requirements.
@@ -15,11 +25,11 @@
 
 ### Short polling
 
-The client asks every N seconds. Simple and stateless, but most responses are "nothing new". Latency is bounded by N. Good for dashboards that can be 30–60s stale.
+The client asks every N seconds. Simple and stateless, but most responses are "nothing new". A change just after a poll can wait nearly N seconds before the next poll, plus network and processing time. Good for dashboards that can be 30–60s stale.
 
 ### Long polling
 
-The client sends a request; the server holds it until data is available or a timeout. Latency is low, but each client consumes a connection, and proxies/load balancers may time out. The client must reconnect after every response.
+The client sends a request; the server holds it until data is available or a timeout. Latency is low, but each client consumes a connection, and proxies/load balancers may time out. The client sends a new request after every response. It may reuse the connection.
 
 ### SSE
 
@@ -30,6 +40,8 @@ A single HTTP response with `Content-Type: text/event-stream` pushes `event:`/`d
 Full-duplex after an HTTP upgrade. Best for chat, collaborative editing, multiplayer, and high-frequency bidirectional messages. Requires upgrade-aware proxies, heartbeats, and a fan-out strategy across instances.
 
 ## Run the labs
+
+I start each server in its own terminal. The polling servers keep independent version counters. Restarting one resets its counter.
 
 ```bash
 cd 00-fundamentals-of-backend-engineering/code
@@ -48,6 +60,14 @@ Open each page and watch DevTools → Network. For the long-polling lab, look at
 - **Long polling:** a request stays pending; when the version changes, it resolves and the client immediately opens the next one. The "last wait" shows ~5s or ~25s (timeout).
 - **SSE:** one request stays open; messages arrive every second; the browser reconnects if you restart the server.
 - **WebSocket:** after `101`, frames flow both ways; no repeated HTTP requests.
+
+## I watch two live messages
+
+```bash
+curl -N http://127.0.0.1:8084/events
+```
+
+I stop with Ctrl+C after a tick. I match `id` to `eventId` in the same event. If I open a second tab the shared sequence can skip numbers in my first tab because each send takes an ID. This demo stores no replay history. Reconnecting alone cannot recover an event.
 
 ## Proxy and infrastructure notes
 

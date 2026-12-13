@@ -1,7 +1,14 @@
 # How does the Kernel manage backend connections?
 
-> Companion note for the missing **How does the Kernel manage backend connections?** lecture (4:55).
-> The socket lifecycle, SYN queue vs accept queue, backlog, file descriptors, and the counters that tell you when the kernel is dropping connections.
+**My prediction** — A client's TCP connect finished. My Node handler hasn't logged anything. Where could this connection be right now?
+
+<details><summary>Check my reasoning</summary>
+
+The kernel can hold a completed connection waiting for the process to accept it. The process might also have accepted it and still be waiting for a complete HTTP header, or JavaScript may be busy. I need separate times for accept, parse and handler entry before picking one.
+
+</details>
+
+I label the `accepted` and `parsed request` logs in [lab 01](../code/01-request-journey/raw-tcp-server.js). I ask what a large gap between them tells me and what it cannot tell me about time before accept.
 
 ---
 

@@ -1,5 +1,15 @@
 # Capstone 02 — L7 reverse proxy and load balancer
 
+**My prediction** — My proxy has two healthy origins. A returns a 502 for `/fail` and B would return 200. Starting fresh each time, what should I see for a GET and for a POST?
+
+<details><summary>Check my reasoning</summary>
+
+This proxy can retry the GET on B and return 200. It returns the POST's 502 after one attempt. A could have committed a write before the response failed. I count attempts on each origin because a final status alone can't tell me whether a write was replayed.
+
+</details>
+
+From this directory I run `TARGETS=node node --test --test-name-pattern=502 test/proxy.test.js` and find the [origin counters](test/proxy.test.js). I draw the same timeout after a successful database commit. What would make it possible to retry that particular operation safely?
+
 An HTTP/1.1 reverse proxy in Node and Go, built from the standard library. One
 contract, two implementations, one conformance suite.
 
@@ -85,10 +95,7 @@ package.json           build, test, bench scripts
 ## Run it
 
 ```bash
-# build the Go binary once
-npm run build:go
-
-# all conformance tests (Go is skipped if the binary is missing)
+# Build Go automatically and run the tests against both targets.
 npm test
 
 # only one implementation
@@ -120,6 +127,7 @@ test as a child process, then asserts:
 9. WebSocket upgrade and bidirectional byte flow;
 10. `SIGTERM` draining an in-flight request, `Connection: close`, and refusal of
     new connections after exit.
+11. A POST returning 502 reaches exactly one origin even with retries enabled.
 
 ## Design notes and tradeoffs
 

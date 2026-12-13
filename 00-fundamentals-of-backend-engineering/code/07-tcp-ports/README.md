@@ -1,5 +1,15 @@
 # 07 — Running out of TCP ports
 
+**My prediction** — I see six established rows in `ss` after opening three local connections. Did the demo open twice as many as I asked for?
+
+<details><summary>Check my reasoning</summary>
+
+Both ends live on my machine. For each connection I can pair a client row with the reversed server row. Three pairs give six established socket endpoints. The listening row stands apart. I compare address pairs before counting.
+
+</details>
+
+I try `CONNECTIONS=3 npm run ports` from `code/`. I pick one client port and follow it through connect and close. My output depends on the OS and when I took the snapshot.
+
 ## Concept
 
 A TCP connection is identified by a **5-tuple**:
@@ -13,7 +23,7 @@ A server listening on `:443` can accept many connections because each client has
 Ports are also held after close:
 
 - **TIME_WAIT:** the side that closes first waits `2*MSL` (typically 60s) before reusing the 4-tuple.
-- **CLOSE_WAIT:** the peer closed but your application has not called `close()` — a file-descriptor leak.
+- **CLOSE_WAIT:** the peer closed but your application has not called `close()` — a normal transition. A growing pile of old entries makes me check for a leak.
 - **NAT:** a middlebox may have a much smaller port table than your host.
 
 ## Run it
@@ -67,7 +77,7 @@ Opening a new database connection per request:
 3. increases latency and CPU,
 4. can exhaust the DB's `max_connections`.
 
-A pool keeps a bounded set of warm connections and multiplexes requests. Size it from the database's capacity and your concurrency, not "as large as possible".
+A pool keeps a bounded set of warm connections and lends them to requests. Some protocols can also carry concurrent streams on one connection. Size it from the database's capacity and your concurrency, not "as large as possible".
 
 ## Mitigations
 

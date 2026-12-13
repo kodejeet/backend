@@ -1,7 +1,14 @@
 # How I Design Software
 
-> Companion note for the missing **How I design software** lecture (5:25).
-> The original article is part of the local course materials. This note summarizes the method and adds diagrams, templates, and links.
+**My prediction** — I click Save once. The server commits a new book, then the connection dies before I get the ID. What's my first question before adding retries?
+
+<details><summary>Check my reasoning</summary>
+
+How will the server recognize this particular save if I send it twice? One design gives each intended save a stable key scoped to my account. The server records the key and result with the write. Repeating that operation can return the original ID. A different payload under that key needs a defined conflict response.
+
+</details>
+
+I draw the failure between `books.push` and the reply in [lab 02](../code/02-http-routing/server.js). The demo has no durable key store. I sketch what happens if two identical attempts arrive at once, then put a uniqueness constraint where both attempts meet.
 
 ---
 

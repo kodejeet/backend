@@ -1,7 +1,14 @@
 # JSON Web Token (JWT), its Pros and Cons
 
-> Companion note for the missing **JSON Web Token (JWT), its Pros and Cons** lecture (56:37).
-> Covers the token format, signing vs encryption, stateless auth, refresh tokens, attacks, and when *not* to use JWTs.
+**My prediction** — I change someone's role in my user table. I still have a valid token with the old role. Where in lab 04 would the new role enter the decision?
+
+<details><summary>Check my reasoning</summary>
+
+I trace the protected route back to the verified payload. The route uses the role stored there and does no fresh user lookup. A short lifetime bounds how long that snapshot can last. If role changes need to take effect immediately, I need a fresh permission check or another way to invalidate the old decision.
+
+</details>
+
+I trace [lab 04](../code/04-jwt-auth/server.js) from `signJWT` to `/api/admin`. Then I compare where [lab 09](../code/09-owasp/server.js) looks up a session. I check whether that session also stores a copy of the role.
 
 ---
 

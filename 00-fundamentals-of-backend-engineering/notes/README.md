@@ -1,10 +1,8 @@
 # Notes index — Fundamentals of Backend Engineering
 
-Companion notes for the 14 lectures missing from the local video copy. Each note is original material: mental models, diagrams, commands, and links — not a transcript.
+Each note opens with something I can get wrong. I answer from memory, open the reasoning and run the linked experiment. [My first session](../START-HERE.md) connects multiple notes to a single request.
 
-> **Official course:** 8 sections · 64 lectures · 20h 2m
-> **Local copy:** 49 lectures · 15h 34m 48s
-> **Missing:** 14 lectures · 4h 27m 35s (~22%)
+The original checklist reports 8 sections, 64 lectures and about 20 hours. Adding up the section rows gives **63** items, with 49 local videos and 14 companion topics. The 14 durations add up to 4h 27m 35s. I keep the one-item discrepancy explicit because the checklist alone can't tell me which item accounts for it.
 
 ## Checklist
 
@@ -54,7 +52,7 @@ Companion notes for the 14 lectures missing from the local video copy. Each note
 | 7 | Extras | 1 / 2 videos (+ article) | Note added for **How I design software** |
 | 8 | Bonus Topics | 0 / 9 | All 9 notes added |
 
-> Local video filenames were renumbered sequentially, so they *look* complete. Compare titles, not numbers. The duration math confirms the gap: `15:34:48 + 4:27:35 = 20:02:23` ≈ 20h 2m.
+> Local video filenames were renumbered sequentially, so they *look* complete. Compare titles, not numbers. The recorded durations add up as follows. `15:34:48 + 4:27:35 = 20:02:23` ≈ 20h 2m.
 
 ## Reading order
 
@@ -79,8 +77,9 @@ Companion notes for the 14 lectures missing from the local video copy. Each note
 | `curl`, `openssl`, `dig` | Inspect HTTP/TLS/DNS by hand |
 | `tcpdump`, Wireshark | See handshakes, retransmits, resets |
 | `ss`, `nstat`, `sysctl` | Inspect kernel sockets and TCP state |
-| Node.js 18+ | Run the labs |
-| Docker | Postgres, nginx, Envoy, HAProxy |
+| Node.js 24, Bash, OpenSSL | Run the automated lab suite |
+| PostgreSQL server tools | Run lab 08 in an isolated cluster |
+| Docker (optional) | nginx, Envoy, HAProxy |
 | `k6` or `wrk` | Load-test connection behaviour |
 
 ## Official links
@@ -95,5 +94,5 @@ Companion notes for the 14 lectures missing from the local video copy. Each note
 
 - **Bold callouts** mark the one idea worth remembering.
 - Mermaid diagrams render on GitHub and in most Markdown viewers.
-- Command blocks are safe to copy; paths assume you are in this folder unless stated otherwise.
+- I check the target before I run a command. Some snippets describe system settings or deployment changes. I keep them on paper unless I have a disposable environment.
 - "Further reading" is deliberately short: 3–5 high-quality links instead of a link dump.

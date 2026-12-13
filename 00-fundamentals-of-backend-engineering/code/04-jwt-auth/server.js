@@ -28,6 +28,7 @@ const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "127.0.0.1";
 const SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex");
 const TOKEN_TTL_SECONDS = Number(process.env.TOKEN_TTL_SECONDS || 900);
+const readJSON = require("../read-json");
 const MAX_BODY_BYTES = 16 * 1024;
 
 // ---------------------------------------------------------------------------
@@ -47,6 +48,7 @@ function verifyPassword(password, stored) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
+const DUMMY_HASH = hashPassword("unused");
 const users = new Map([
   ["demo", { password: hashPassword("demo-password"), role: "user" }],
   ["admin", { password: hashPassword("admin-password"), role: "admin" }],
@@ -130,31 +132,6 @@ function sendJSON(res, status, payload, headers = {}) {
   res.end(body);
 }
 
-function readJSON(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error("Body too large"), { status: 413 }));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (!chunks.length) return resolve({});
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-      } catch {
-        reject(Object.assign(new Error("Invalid JSON"), { status: 400 }));
-      }
-    });
-    req.on("error", reject);
-  });
-}
-
 function parseCookies(header = "") {
   const out = {};
   for (const part of header.split(";")) {
@@ -192,8 +169,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/api/login") {
     let body;
     try {
-      body = await readJSON(req);
+      body = await readJSON(req, MAX_BODY_BYTES);
     } catch (error) {
+      if (error.status === 413) res.setHeader("Connection", "close");
       return sendJSON(res, error.status || 400, { error: error.message });
     }
 
@@ -203,7 +181,7 @@ const server = http.createServer(async (req, res) => {
 
     // WHY: run the password check even for unknown users to reduce timing leaks.
     // Also return the same error for "no user" and "wrong password".
-    const valid = user ? verifyPassword(password, user.password) : false;
+    const valid = verifyPassword(password, user ? user.password : DUMMY_HASH);
     if (!user || !valid) {
       return sendJSON(res, 401, { error: "Invalid username or password" }, { "WWW-Authenticate": "Bearer" });
     }

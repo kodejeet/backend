@@ -1,7 +1,14 @@
 # Building Secure Backend Applications (OWASP)
 
-> Companion note for the missing **Building Secure Backend Applications (OWASP recommendations)** lecture (27:47).
-> A practical map of the OWASP Top 10 to backend code, plus the controls that actually prevent the common failures.
+**My prediction** — My demo session can load `/api/me`. Saving a note still gets a 403. Which checks did the first request actually exercise?
+
+<details><summary>Check my reasoning</summary>
+
+The server found a session for the first request. The write path also checks a CSRF header against the session. Passing the read tells me nothing about that comparison. I inspect the response and locate the exact return statement before changing any code.
+
+</details>
+
+In [lab 09](../code/09-owasp/README.md) I draw one row each for an anonymous read, a signed-in read and my own create request. I mark where session lookup, request validation and ownership happen in [the handler](../code/09-owasp/server.js).
 
 ---
 

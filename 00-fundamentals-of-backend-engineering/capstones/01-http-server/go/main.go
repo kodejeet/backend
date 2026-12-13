@@ -561,6 +561,10 @@ func writeResponse(writer *bufio.Writer, req *request, res response, keepAlive b
 		"Connection":     "close",
 		"X-Request-Id":   fmt.Sprintf("%d-%d", connectionID, requestCount),
 	}
+	if res.status == 304 {
+		// An empty 304 does not imply that the selected representation is empty.
+		delete(headers, "Content-Length")
+	}
 	if keepAlive {
 		headers["Connection"] = "keep-alive"
 	}

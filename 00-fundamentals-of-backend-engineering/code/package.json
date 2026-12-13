@@ -5,6 +5,7 @@
   "description": "Zero-dependency Node.js labs for the Fundamentals of Backend Engineering study pack",
   "type": "commonjs",
   "scripts": {
+    "test": "node --test --test-timeout=15000 test/labs.test.js",
     "journey": "node 01-request-journey/raw-tcp-server.js",
     "http": "node 02-http-routing/server.js",
     "https": "node 03-https-tls/server.js",

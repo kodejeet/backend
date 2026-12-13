@@ -75,13 +75,13 @@ const server = http.createServer((req, res) => {
     const send = (event, data) => {
       if (res.writableEnded) return;
       eventId += 1;
-      res.write(`id: ${eventId}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      res.write(`id: ${eventId}\nevent: ${event}\ndata: ${JSON.stringify({ ...data, eventId })}\n\n`);
     };
 
     send("hello", { time: new Date().toISOString(), message: "connected" });
 
     client.timer = setInterval(() => {
-      send("tick", { time: new Date().toISOString(), eventId });
+      send("tick", { time: new Date().toISOString() });
     }, 1_000);
 
     // Comment lines are ignored by EventSource but keep proxies from idling out.

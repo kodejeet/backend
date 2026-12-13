@@ -22,6 +22,7 @@ const { randomUUID } = require("node:crypto");
 
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "127.0.0.1";
+const readJSON = require("../read-json");
 const MAX_BODY_BYTES = 64 * 1024;
 
 let books = [
@@ -73,32 +74,6 @@ function sendError(req, res, status, code, message, extra = {}) {
   sendJSON(req, res, status, { error: { code, message, ...extra } });
 }
 
-function readJSON(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error("Request body too large"), { status: 413 }));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (chunks.length === 0) return resolve({});
-      const raw = Buffer.concat(chunks).toString("utf8");
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(Object.assign(new Error("Body must be valid JSON"), { status: 400 }));
-      }
-    });
-    req.on("error", reject);
-  });
-}
-
 function requireString(value, field, { min = 1, max = 200 } = {}) {
   if (typeof value !== "string") {
     throw Object.assign(new Error(`${field} must be a string`), { status: 400 });
@@ -120,8 +95,12 @@ route("GET", "/health", (req, res) => {
 
 route("GET", "/api/books", (req, res, { url }) => {
   const author = (url.searchParams.get("author") || "").toLowerCase();
-  const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 20), 1), 100);
-  const offset = Math.max(Number(url.searchParams.get("offset") || 0), 0);
+  const limit = Number(url.searchParams.get("limit") ?? 20);
+  const offset = Number(url.searchParams.get("offset") ?? 0);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isSafeInteger(offset) || offset < 0) {
+    return sendError(req, res, 400, "INVALID_PAGE", "Use an integer limit of 1-100 and a nonnegative integer offset");
+  }
 
   const filtered = author
     ? books.filter((book) => book.author.toLowerCase().includes(author))
@@ -142,11 +121,11 @@ route("GET", "/api/books/:id", (req, res, { params }) => {
 });
 
 route("POST", "/api/books", async (req, res) => {
-  if (!req.headers["content-type"]?.includes("application/json")) {
+  if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return sendError(req, res, 415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type: application/json");
   }
 
-  const body = await readJSON(req);
+  const body = await readJSON(req, MAX_BODY_BYTES);
   const title = requireString(body.title, "title", { min: 1, max: 200 });
   const author = requireString(body.author, "author", { min: 1, max: 120 });
   const year = body.year === undefined ? null : Number(body.year);
@@ -164,7 +143,10 @@ route("PATCH", "/api/books/:id", async (req, res, { params }) => {
   const book = books.find((item) => item.id === Number(params.id));
   if (!book) return sendError(req, res, 404, "BOOK_NOT_FOUND", "No book with that id");
 
-  const body = await readJSON(req);
+  if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return sendError(req, res, 415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type: application/json");
+  }
+  const body = await readJSON(req, MAX_BODY_BYTES);
   const changes = {};
   if (body.title !== undefined) changes.title = requireString(body.title, "title");
   if (body.author !== undefined) changes.author = requireString(body.author, "author");
@@ -221,7 +203,7 @@ const server = http.createServer(async (req, res) => {
 
     if (!entry) {
       if (allowed?.length) {
-        res.setHeader("Allow", [...new Set([...allowed, "OPTIONS"])].join(", "));
+        res.setHeader("Allow", [...new Set(allowed)].join(", "));
         return sendError(req, res, 405, "METHOD_NOT_ALLOWED", `Allowed: ${allowed.join(", ")}`);
       }
       return sendError(req, res, 404, "NOT_FOUND", "Route not found");
@@ -234,6 +216,7 @@ const server = http.createServer(async (req, res) => {
     console.error(JSON.stringify({ level: "error", requestId: req.requestId, message: error.message }));
     if (res.headersSent) return res.destroy();
     const status = error.status || 500;
+    if (status === 413) res.setHeader("Connection", "close");
     sendError(req, res, status, status === 500 ? "INTERNAL_ERROR" : "BAD_REQUEST", status === 500 ? "Unexpected error" : error.message);
   }
 });

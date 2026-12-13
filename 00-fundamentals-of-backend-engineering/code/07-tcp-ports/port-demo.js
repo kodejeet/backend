@@ -30,9 +30,8 @@ function readEphemeralRange() {
 function showSockets(port, label) {
   console.log(`\n=== ${label} ===`);
   try {
-    const output = execFileSync("ss", ["-tanp"], { encoding: "utf8" });
-    const lines = output.split("\n").filter((line) => line.includes(`:${port}`));
-    console.log(lines.length ? lines.join("\n") : `(no sockets for port ${port})`);
+    const output = execFileSync("ss", ["-Htan", `( sport = :${port} or dport = :${port} )`], { encoding: "utf8" });
+    console.log(output.trimEnd() || `(no sockets for port ${port})`);
   } catch (error) {
     console.log("`ss` is not available:", error.message);
   }
@@ -49,7 +48,7 @@ async function main() {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const port = server.address().port;
-  console.log(`Echo server listening on 127.0.0.1:${port}`);
+  console.log(`TCP server listening on 127.0.0.1:${port}`);
 
   const clients = [];
   for (let i = 0; i < CONNECTIONS; i += 1) {

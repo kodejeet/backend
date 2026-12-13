@@ -109,8 +109,8 @@ const server = net.createServer((socket) => {
   });
 });
 
-// WHY: the second argument is the kernel listen backlog. If many clients arrive
-// before Node calls accept(), the kernel queues them here (up to somaxconn).
+// The second argument selects the host. This call uses the default backlog.
+// Completed connections can queue in the kernel before Node accepts them.
 server.listen(PORT, HOST, () => {
   log(`raw TCP server listening on http://${HOST}:${PORT}`);
   log("try: curl -v 'http://localhost:8080/hello?name=kode'");

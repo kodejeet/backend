@@ -1,7 +1,14 @@
 # Running out of TCP Ports
 
-> Companion note for the missing **Running out of TCP Ports** lecture (18:32).
-> Why ephemeral ports are a finite resource, how TIME_WAIT makes it worse, and how connection pooling and multiplexing save you.
+**My prediction** — A pool keeps ten connections to Postgres open. I run 10,000 queries one after another through it. Assuming no reconnects, how many local TCP ports does the pool need at once?
+
+<details><summary>Check my reasoning</summary>
+
+Ten for those ten simultaneous connections to the same destination from one source address. A query can take a turn on an existing connection. If all ten are busy, my next query can queue for a free one even with thousands of unused ports.
+
+</details>
+
+I start [lab 07](../code/07-tcp-ports/README.md) with three clients. I circle the field that changes on every line, then estimate the effect of adding three more application processes each with its own ten-connection pool.
 
 ---
 
@@ -32,7 +39,7 @@ sysctl net.ipv4.ip_local_port_range
 # net.ipv4.ip_local_port_range = 32768 60999
 ```
 
-That is **28,232 ports** by default on Linux.
+In this example the inclusive range gives me `60999 - 32768 + 1 = 28,232` candidate ports. I read the range on my own machine before plugging in numbers.
 
 ```text
 max new connections/sec ≈ ephemeral_ports / time_a_port_is_unusable
@@ -44,7 +51,7 @@ If each closed connection sits in `TIME_WAIT` for 60 seconds:
 28,232 / 60 ≈ 470 new connections/sec
 ```
 
-If your service opens a new database connection per request and each lives ~60s in `TIME_WAIT`, you cap at roughly **470 req/s** — no matter how fast the database is.
+I only get that estimate for a single source IP and destination IP/port, one new connection per request, negligible active time, all candidate ports available and no early reuse. Twenty requests on a warm connection already break the one-to-one assumption. I measure new connections and completed requests separately.
 
 ---
 
@@ -69,7 +76,7 @@ stateDiagram-v2
     LAST_ACK --> CLOSED: ACK
 ```
 
-Only the **active closer** gets `TIME_WAIT`. If the server closes first, the server accumulates them; if the client closes first, the client does.
+For an ordinary orderly close I expect `TIME_WAIT` on the active closer. During a simultaneous close both endpoints can enter it. [TCP close sequences](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6)
 
 ---
 
@@ -201,7 +208,7 @@ Symptoms: connections to external services time out, but internal connections wo
 | Pool of 100 connections | Limited by pool throughput, not ports |
 | HTTP/2, 1 connection, 100 streams | No per-request port cost |
 
-Rule of thumb: **if you're opening more than a few hundred connections per second to one destination, pool or multiplex.**
+I check the rate of new connections, the destination and reuse before I blame the port range. A pool can move the bottleneck to the time spent waiting for a free connection.
 
 ---
 

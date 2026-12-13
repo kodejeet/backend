@@ -21,6 +21,7 @@ const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "127.0.0.1";
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "http://localhost:3000";
 const SESSION_TTL_MS = 15 * 60 * 1000;
+const readJSON = require("../read-json");
 const MAX_BODY_BYTES = 16 * 1024;
 
 // ---------------------------------------------------------------------------
@@ -137,31 +138,6 @@ function sendJSON(req, res, status, payload, headers = {}) {
   res.end(body);
 }
 
-function readJSON(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error("Body too large"), { status: 413 }));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (!chunks.length) return resolve({});
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-      } catch {
-        reject(Object.assign(new Error("Invalid JSON"), { status: 400 }));
-      }
-    });
-    req.on("error", reject);
-  });
-}
-
 function requireString(value, field, { min = 1, max = 200 } = {}) {
   if (typeof value !== "string") throw Object.assign(new Error(`${field} must be a string`), { status: 400 });
   const trimmed = value.trim();
@@ -263,7 +239,7 @@ const server = http.createServer(async (req, res) => {
   // CORS preflight
   if (req.method === "OPTIONS") {
     if (!applyCORS(req, res)) return sendJSON(req, res, 403, { error: "Origin not allowed" });
-    res.writeHead(204, { "Content-Length": 0 });
+    res.writeHead(204);
     return res.end();
   }
   const corsOk = applyCORS(req, res);
@@ -295,7 +271,7 @@ const server = http.createServer(async (req, res) => {
         return sendJSON(req, res, 429, { error: "Too many login attempts" });
       }
 
-      const body = await readJSON(req);
+      const body = await readJSON(req, MAX_BODY_BYTES);
       const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
       const password = typeof body.password === "string" ? body.password : "";
       const user = users.get(username);
@@ -350,7 +326,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && url.pathname === "/api/notes") {
-        const body = await readJSON(req);
+        const body = await readJSON(req, MAX_BODY_BYTES);
         const title = requireString(body.title, "title", { min: 1, max: 120 });
         const text = requireString(body.body, "body", { min: 1, max: 2000 });
         const note = { id: nextNoteId++, owner: session.username, title, body: text };
@@ -384,6 +360,7 @@ const server = http.createServer(async (req, res) => {
     }));
     if (res.headersSent) return res.destroy();
     const status = error.status || 500;
+    if (status === 413) res.setHeader("Connection", "close");
     return sendJSON(req, res, status, { error: status === 500 ? "Internal server error" : error.message });
   }
 });

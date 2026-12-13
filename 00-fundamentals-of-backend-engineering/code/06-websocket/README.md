@@ -1,5 +1,15 @@
 # 06 — WebSocket: upgrade, frames, and proxying
 
+**My prediction** — I open two tabs against one server. I type café in tab A. Which text comes back to A, and how does B know someone else sent it?
+
+<details><summary>Check my reasoning</summary>
+
+The server sends “echo: café” directly to A. The broadcast loop skips A and prefixes the message for B with the sender's ID in brackets. Both deliveries need a live socket. The server keeps its clients in memory.
+
+</details>
+
+I find the two sends in [server.js](server.js). I close B, watch the disconnect count, and send again. If A and B lived on two separate Node processes, what would connect those two sets of clients?
+
 ## Concept
 
 WebSocket is a long-lived, full-duplex message channel that starts life as an HTTP/1.1 request:
@@ -50,8 +60,8 @@ Open two tabs to see the broadcast.
 
 - The `Sec-WebSocket-Accept` value changes per connection because the key is random.
 - Client frames show `Masked: Yes`; server frames show `Masked: No`.
-- A ping every 30 seconds keeps the connection alive.
-- Closing a tab sends a close frame with code `1000` (or `1001` for page navigation).
+- The server sends a ping every 30 seconds. If a client still has no pong at the next check, the server destroys that raw socket.
+- I watch for a close frame on an orderly close. An abrupt disconnect can leave me with only a socket close.
 - The server rejects unmasked client frames with close code `1002`.
 
 ## Experiments

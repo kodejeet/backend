@@ -1,7 +1,14 @@
 # When do you use threads?
 
-> Companion note for the missing **When do you use threads?** lecture (1:40).
-> A short lecture, but it ties the whole execution-patterns section together: threads are one tool, not the default answer.
+**My prediction** — My handler is marked `async`. It runs `fib(38)` before its first `await`. A second request just wants `/health`. Which line lets that second handler run?
+
+<details><summary>Check my reasoning</summary>
+
+None of the recursive calls yield. The first handler keeps executing JavaScript on the main thread until it yields or returns. Even `await Promise.resolve(fib(38))` evaluates fib first. A worker lets the main thread handle other callbacks while it waits.
+
+</details>
+
+I use [lab 05](../code/05-threads/README.md) and write down two numbers separately. How long until I have the result? How late was an unrelated 100 ms callback? Which one would a health check notice?
 
 ---
 

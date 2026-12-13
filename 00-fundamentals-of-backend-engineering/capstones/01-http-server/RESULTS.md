@@ -1,5 +1,7 @@
 # Capstone 01 — benchmark results
 
+> Historical run. These numbers use the original requested duration as the denominator. The [current harness](bench/run.js) measures from the first worker start through the last completion. I rerun both sides with the same harness before comparing. [Check the arithmetic](../check-clock.js).
+
 Two hand-written HTTP/1.1 servers, same routes and same response bytes, driven by the same client. The goal is not to crown a language. It is to measure the cost of two concurrency models on one machine and to practise building a benchmark that is actually valid.
 
 Raw data: [`bench/results.json`](bench/results.json)

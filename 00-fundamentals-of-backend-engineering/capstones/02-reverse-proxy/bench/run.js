@@ -222,7 +222,7 @@ async function runLoadgen(port, index, connections) {
     stderr += chunk;
   });
 
-  const [code] = await once(child, "exit");
+  const [code] = await once(child, "close");
   if (code !== 0) throw new Error(`loadgen failed (${code})\n${stderr}`);
 
   const line = stdout.trim().split("\n").filter(Boolean).pop();
@@ -248,10 +248,15 @@ async function runLoadgenPool(port) {
   }
   latencies.sort((a, b) => a - b);
 
+  // The clients start at slightly different times and drain after the deadline.
+  const start = Math.min(...workers.map(w => w.startedAtMs));
+  const end = Math.max(...workers.map(w => w.startedAtMs + w.elapsedSeconds * 1000));
+  const elapsedSeconds = (end - start) / 1000;
   return {
     requests,
     errors,
-    rps: requests / DURATION,
+    elapsedSeconds,
+    rps: requests / elapsedSeconds,
     latencyMs: {
       p50: percentile(latencies, 0.5),
       p95: percentile(latencies, 0.95),

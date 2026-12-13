@@ -1,5 +1,15 @@
 # 02 — HTTP routing, serialization, validation
 
+**My prediction** — I POST `null` with a JSON content type. Does JSON.parse throw? What should my books handler do next?
+
+<details><summary>Check my reasoning</summary>
+
+Parsing succeeds and produces null. Trying to read body.title would throw. I reject the shape with 400 first. I separate four checks in my head — allowed media type, byte budget, valid JSON and the fields a book needs.
+
+</details>
+
+I compare `null`, `{}`, a complete book and the same book as plain text. I predict the status and which line in [the reader](../read-json.js) or [the handler](server.js) makes the decision. Then I trace a partial PATCH with a missing year.
+
 ## Concept
 
 A backend framework is mostly a router plus a request/response wrapper. This lab builds the same pieces with `node:http`:
@@ -36,11 +46,15 @@ curl -s -X PATCH localhost:8080/api/books/4 \
 curl -s -X DELETE localhost:8080/api/books/4 | jq
 ```
 
-Try the failure paths too:
+The hardcoded `4` assumes a fresh lab. I run the POST with `curl -i` and follow the returned `Location` when I already created books. POST and PATCH require JSON here. [read-json.js](../read-json.js) caps input at the route's byte limit, then requires an object. Each handler checks its own fields.
+
+I try the failure paths too.
 
 ```bash
 curl -i -X POST localhost:8080/api/books -H 'content-type: text/plain' -d 'nope'
 curl -i localhost:8080/api/books/999
+curl -i 'localhost:8080/api/books?limit=oops'
+curl -i localhost:8080/api/books -H 'content-type: application/json' -d 'null'
 curl -i -X PUT localhost:8080/api/books
 ```
 

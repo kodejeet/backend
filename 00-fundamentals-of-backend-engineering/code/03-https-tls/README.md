@@ -1,5 +1,15 @@
 # 03 — HTTPS, TLS, keys, and certificates
 
+**My prediction** — I request `http://127.0.0.1:8080/api/tls` and get 301. Has my client completed a TLS handshake with this lab yet?
+
+<details><summary>Check my reasoning</summary>
+
+The first request was plain HTTP. The response supplies a Location on port 8443. I need a second connection to that listener for the TLS handshake and the JSON. If I follow redirects automatically, those two steps can look like one.
+
+</details>
+
+I compare a plain `curl -i` with `curl -iL --cacert 03-https-tls/certs/cert.pem http://127.0.0.1:8080/api/tls` from `code/`. I count status lines and mark which listener wrote each one.
+
 ## Concept
 
 **HTTPS = HTTP semantics carried inside a TLS session.** TLS provides:
@@ -29,12 +39,12 @@ npm run https
 In another terminal:
 
 ```bash
-curl -vk https://localhost:8443/api/tls | jq
+curl --cacert 03-https-tls/certs/cert.pem https://127.0.0.1:8443/api/tls | jq
 curl -v http://localhost:8080/
 ./03-https-tls/inspect.sh
 ```
 
-`curl -k` ignores the fact that our certificate is self-signed. Without `-k`, curl rejects it — which is the correct behaviour: encryption without a trusted identity is not enough.
+I pass the generated lab certificate to [curl for this request](https://curl.se/docs/sslcerts.html). With a fresh certificate and my default trust store I expect verification to fail if I leave out `--cacert 03-https-tls/certs/cert.pem`. The generator replaces the two lab PEM files on each run.
 
 ## What to observe
 
@@ -42,16 +52,19 @@ curl -v http://localhost:8080/
 - `cipher.name`: for example `TLS_AES_256_GCM_SHA384` on 1.3, or `ECDHE-RSA-AES256-GCM-SHA384` on 1.2.
 - `certificate.subjectaltname`: `DNS:localhost, IP Address:127.0.0.1`.
 - `certificate.validTo`: the short expiry from `generate-cert.sh`.
-- `clientCertificateAuthorized: false`: expected because the server did not request a client certificate. This is **not** the same as “the browser trusts our certificate”. Use `curl` without `-k` or `openssl s_client` to see the trust failure.
+- `clientCertificateAuthorized: false`: expected because the server did not request a client certificate. This is **not** the same as “the browser trusts our certificate”. I check the curl exit status on the client.
 - The HTTP listener returns `301` with a `Location` header.
 
 ## Experiments
 
-1. **Remove the SAN** from the certificate and regenerate. Modern clients reject it even if CN matches.
-2. **Expire the certificate** (`-days 0`) and see the error.
-3. **Trust the certificate locally** with `mkcert` and compare `authorized: true`.
-4. **Capture the handshake** with `tcpdump -i lo -nn 'tcp port 8443'` and compare 1.2 vs 1.3 packet counts.
-5. **Test an old client** with `openssl s_client -tls1` (should fail because `minVersion` is 1.2).
+I run both commands from `code/` while HTTPS is running.
+
+```bash
+curl --cacert 03-https-tls/certs/cert.pem --tlsv1.2 --tls-max 1.2 https://127.0.0.1:8443/api/tls
+curl --cacert 03-https-tls/certs/cert.pem --tlsv1.3 --tls-max 1.3 https://127.0.0.1:8443/api/tls
+```
+
+I compare `tls.protocol` and `tls.cipher.name`. Which fields stayed fixed? I can change the negotiated protocol and still see the same certificate fingerprint. My curl build needs support for the requested TLS version.
 
 ## Production notes
 

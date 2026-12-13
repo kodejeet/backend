@@ -262,7 +262,7 @@ function writeResponse(state, request, response, keepAlive) {
   const headers = {
     Date: new Date().toUTCString(),
     Server: SERVER_NAME,
-    "Content-Length": String(fullBody.length),
+    "Content-Length": response.status === 304 ? undefined : String(fullBody.length),
     Connection: keepAlive ? "keep-alive" : "close",
     "X-Request-Id": `${state.id}-${state.requests}`,
     ...response.headers,

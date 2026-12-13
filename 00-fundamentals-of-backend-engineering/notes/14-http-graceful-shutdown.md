@@ -1,7 +1,14 @@
 # HTTP Graceful Connection Shutdown
 
-> Companion note for the missing **HTTP Graceful Connection Shutdown** lecture (25:05).
-> How to stop a server without dropping in-flight requests, and why Kubernetes makes this harder than it looks.
+**My prediction** — My server stopped accepting connections. A client still got a 200 after that point. Did the drain fail?
+
+<details><summary>Check my reasoning</summary>
+
+An accepted request can finish after I close the listener. I want the in-flight client to get its full response. I check a fresh connection separately. A refusal happens before HTTP. A 503 requires the request to reach a handler capable of sending one.
+
+</details>
+
+I run [the two deadlines](../code/10-graceful-shutdown/README.md). I mark the request start, signal, final byte or disconnect, and process exit on one line. If my graph only showed exit codes, which old bug would I have missed?
 
 ---
 

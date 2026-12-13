@@ -1,5 +1,5 @@
 -- SELECT COUNT(*) lab.
--- Run: psql "$DATABASE_URL" -f queries.sql
+SET search_path = count_lab;
 -- Turn on timing to compare the statements:
 \timing on
 
@@ -14,7 +14,7 @@ SELECT count(*) FROM posts;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*) FROM posts WHERE author_id = 42;
 
--- A filter that is not indexed forces a heap scan.
+-- Look for the scan selected for this substring filter.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*) FROM posts WHERE title LIKE '%12345%';
 
@@ -23,7 +23,7 @@ SELECT count(*) FROM posts WHERE title LIKE '%12345%';
 -- ---------------------------------------------------------------------------
 SELECT reltuples::bigint AS estimated_rows
 FROM pg_class
-WHERE relname = 'posts';
+WHERE oid = 'count_lab.posts'::regclass;
 
 -- After a large insert/delete, the estimate can be stale until ANALYZE/VACUUM.
 -- This is the number many dashboards and planners use.
@@ -31,34 +31,41 @@ WHERE relname = 'posts';
 -- ---------------------------------------------------------------------------
 -- 3. Avoid COUNT(*) on the hot path: maintain a counter.
 -- ---------------------------------------------------------------------------
--- Example trigger to keep post_counts in sync. In production you might do this
--- in the same transaction as the insert/delete, or via an outbox/job.
-CREATE OR REPLACE FUNCTION update_post_counts() RETURNS trigger AS $$
+-- I pause writers so the backfill and trigger agree when writes resume.
+BEGIN;
+LOCK TABLE posts IN SHARE ROW EXCLUSIVE MODE;
+CREATE OR REPLACE FUNCTION update_post_counts() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, count_lab AS $$
 BEGIN
-  IF TG_OP = 'INSERT' THEN
-    INSERT INTO post_counts (author_id, total)
-    VALUES (NEW.author_id, 1)
-    ON CONFLICT (author_id) DO UPDATE SET total = post_counts.total + 1;
-  ELSIF TG_OP = 'DELETE' THEN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.author_id = NEW.author_id THEN RETURN NULL; END IF;
+  END IF;
+
+  -- A move is a departure AND an arrival. Both IFs need to run.
+  IF TG_OP IN ('DELETE', 'UPDATE') THEN
     UPDATE post_counts SET total = total - 1 WHERE author_id = OLD.author_id;
+  END IF;
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    INSERT INTO post_counts (author_id, total) VALUES (NEW.author_id, 1)
+    ON CONFLICT (author_id) DO UPDATE SET total = post_counts.total + 1;
   END IF;
   RETURN NULL;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS posts_count_trigger ON posts;
 CREATE TRIGGER posts_count_trigger
-AFTER INSERT OR DELETE ON posts
+AFTER INSERT OR DELETE OR UPDATE OF author_id ON posts
 FOR EACH ROW EXECUTE FUNCTION update_post_counts();
 
--- Backfill the counter from the current data.
+DELETE FROM post_counts;
 INSERT INTO post_counts (author_id, total)
-SELECT author_id, count(*) FROM posts GROUP BY author_id
-ON CONFLICT (author_id) DO UPDATE SET total = EXCLUDED.total;
+SELECT author_id, count(*) FROM posts GROUP BY author_id;
+COMMIT;
 
 SELECT * FROM post_counts ORDER BY total DESC LIMIT 5;
 
--- Reads are now O(1) instead of O(n).
+-- One indexed counter lookup instead of visiting every matching post.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT total FROM post_counts WHERE author_id = 42;
 
@@ -85,7 +92,7 @@ SELECT * FROM post_counts_mv ORDER BY total DESC LIMIT 5;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, title FROM posts ORDER BY id LIMIT 20 OFFSET 100000;
 
--- Keyset pagination uses the index and stays fast.
+-- Compare the actual rows visited for this indexed cursor.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, title FROM posts WHERE id > 100000 ORDER BY id LIMIT 20;
 
